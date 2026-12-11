@@ -1,0 +1,19 @@
+# Never commit personal tax documents to this public repo.
+# Personal data belongs in the private repo (ind-IT-fastds-AJ).
+*.pdf
+*.xlsx
+*.xls
+*.csv
+private/
+my-*
+*-personal.*
+
+# Real ITR exports are JSON; only allow JSON under test fixtures.
+*.json
+!tests/fixtures/**/*.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,8 @@
+{
+  "ITR": {
+    "ITR2": {
+      "Form_ITR2": { "FormName": "ITR-2", "AssessmentYear": "2024" },
+      "PartA_GEN1": { "FilingStatus": { "ResidentialStatus": "RES" } }
+    }
+  }
+}
