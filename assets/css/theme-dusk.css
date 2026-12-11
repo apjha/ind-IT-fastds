@@ -109,7 +109,7 @@ button.primary:hover { filter: brightness(1.08); }
 .ledger a { color: var(--ledger-accent); }
 .ledger-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--ledger-line); }
 .ledger-row .label { min-width: 0; }
-.ledger-row .label div:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ledger-row .label div:first-child { overflow-wrap: anywhere; }
 .ledger-row .amount { font-weight: 600; white-space: nowrap; }
 .ledger-total { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0 6px; border-top: 1px solid var(--ledger-line); }
 .ledger-total .amount { font-size: 1.6rem; font-weight: 700; }
@@ -122,6 +122,7 @@ button.primary:hover { filter: brightness(1.08); }
 .ledger-note { margin-top: 10px; padding: 8px 10px; border: 1px solid var(--ledger-line); border-radius: 10px; font-size: 0.82rem; }
 .ledger-note.attention { border-color: rgba(242, 180, 90, 0.5); }
 .ledger-toggle { display: none; }
+.ledger-toggle .hint { font-weight: 400; font-size: 0.8rem; color: var(--ledger-muted); margin-left: 6px; }
 
 /* ---------- Segmented control ---------- */
 .seg { display: inline-flex; flex-wrap: wrap; gap: 0; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--card); }
