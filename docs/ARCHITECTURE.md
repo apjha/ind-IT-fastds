@@ -28,7 +28,13 @@
 <p data-sources="fastds-faq-cbdt notification-114-2026"></p>
 ```
 
-`common.js` fills that element with links on page load.
+`common.js` fills that element with links on page load. Add a pinpoint after a colon to cite a question, rule or form (underscores become spaces):
+
+```html
+<p data-sources="fastds-faq-cbdt:Q24,Q25 notification-114-2026:Rule_3"></p>
+```
+
+When you check a source, set `"verified": true` and `"checkedOn"` in `data/sources.js`.
 
 ## Which Act applies
 

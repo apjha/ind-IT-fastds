@@ -1,0 +1,11 @@
+{
+  "ITR": {
+    "ITR3": {
+      "Form_ITR3": { "FormName": "ITR-3", "AssessmentYear": "2023" },
+      "PartA_GEN1": {
+        "PersonalInfo": { "AssesseeName": { "FirstName": "SAMPLE", "SurNameOrOrgName": "TAXPAYER" }, "PAN": "ABCDE1234F" },
+        "FilingStatus": { "ReturnFileSec": 17, "ResidentialStatus": "RNOR" }
+      }
+    }
+  }
+}

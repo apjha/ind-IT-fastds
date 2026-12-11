@@ -60,6 +60,68 @@
     return { marketInr: market, costInr: cost, valueInr: Math.max(market, cost) };
   }
 
+  /**
+   * Value RSU / ESPP / share lots one by one (Rule 3 of the FAST-DS Rules, 2026).
+   * lot: { acquired: "YYYY-MM-DD", qty, costInr, status: "held" | "soldAfter" | "soldBefore", sold: "YYYY-MM-DD", salePerShareUsd }
+   *  - held on 31 Mar 2026 (or sold after it): higher of cost and qty x average of high and low on 31 Mar 2026.
+   *  - sold before 31 Mar 2026: higher of cost and sale price.
+   * price: { high, low, usdInr }  (USD prices on 31 Mar 2026)
+   */
+  function valueLots(lots, price) {
+    var R = rules();
+    var rate = Number(price && price.usdInr) || R.usdInrOnValuationDate;
+    var avg = ((Number(price && price.high) || 0) + (Number(price && price.low) || 0)) / 2;
+    var out = { lots: [], totalInr: 0, heldQty: 0, soldQty: 0, earliestYear: null, latestSoldYear: null, missingPrice: false };
+    (lots || []).forEach(function (l) {
+      var qty = Number(l.qty) || 0;
+      var cost = Number(l.costInr) || 0;
+      var basis, compare;
+      if (l.status === "soldBefore") {
+        compare = qty * (Number(l.salePerShareUsd) || 0) * rate;
+        basis = "sale price";
+        out.soldQty += qty;
+        var sy = yearOf(l.sold);
+        if (sy && (!out.latestSoldYear || sy > out.latestSoldYear)) out.latestSoldYear = sy;
+      } else {
+        compare = qty * avg * rate;
+        basis = "market value on 31 Mar 2026";
+        out.heldQty += qty;
+        if (!avg && qty) out.missingPrice = true;
+      }
+      var value = Math.max(cost, compare);
+      var y = yearOf(l.acquired);
+      if (y && (!out.earliestYear || y < out.earliestYear)) out.earliestYear = y;
+      out.lots.push({ lot: l, costInr: cost, compareInr: compare, basis: basis, valueInr: value, usedCost: cost >= compare });
+      out.totalInr += value;
+    });
+    return out;
+  }
+
+  function yearOf(iso) {
+    var m = /^(\d{4})/.exec(String(iso || ""));
+    return m ? Number(m[1]) : null;
+  }
+
+  // ---------- Which returns should show the asset ----------
+
+  /** Schedule FA covers the calendar year (CY) ending 31 Dec before the assessment year starts: CY 2024 -> AY 2025-26. */
+  function ayForCalendarYear(cy) {
+    return cy + 1 + "-" + String((cy + 2) % 100).padStart(2, "0");
+  }
+
+  /**
+   * Calendar years in which a resident had to show the asset in Schedule FA, up to the last return already due.
+   * fromYear: year first acquired; toYear: year sold or closed (optional). lastDueCy: last calendar year whose
+   * return is already due (CY 2025 -> AY 2026-27, due in 2026).
+   */
+  function requiredFaYears(fromYear, toYear, lastDueCy) {
+    var last = lastDueCy || 2025;
+    var end = toYear ? Math.min(Number(toYear), last) : last;
+    var list = [];
+    for (var y = Number(fromYear); y && y <= end; y++) list.push({ calendarYear: y, assessmentYear: ayForCalendarYear(y) });
+    return list;
+  }
+
   // ---------- Classification ----------
 
   /**
@@ -82,6 +144,7 @@
 
     if (fa === "notsure") notes.push("Check your past returns' Schedule FA (use the past-ITR checker below). If it was shown every year, there is nothing to declare.");
     if (asset.type === "rsu" || asset.type === "esop") notes.push("If the perquisite on vesting or exercise was taxed through your salary (it appears in Form 16), the shares count as bought from taxed income.");
+    if (asset.type === "rsu" || asset.type === "espp" || asset.type === "shares") notes.push("Shares sold before 31 Mar 2026 (including sell-to-cover sales at vesting) are valued at the higher of cost and sale price (Rule 3). Shares still held use the 31 Mar 2026 market price.");
     if (asset.type === "espp") notes.push("ESPP shares bought from post-tax salary, with any discount taxed as a perquisite, count as bought from taxed income.");
     if (asset.type === "bank" || asset.type === "brokerage") notes.push("Foreign bank accounts are valued as the total of all deposits from opening to 31 Mar 2026, not the balance (Rule 3).");
 
@@ -231,6 +294,9 @@
     return { name: name || "(no name field found)", country: country, values: values };
   }
 
+  var RES_LABELS = { RES: "Resident (ordinarily resident)", RNOR: "Resident but not ordinarily resident", NRI: "Non-resident" };
+  var RETURN_SECTIONS = { "11": "original return, s.139(1)", "12": "belated return, s.139(4)", "17": "revised return, s.139(5)", "21": "updated return (ITR-U), s.139(8A)" };
+
   /**
    * Parse an ITR JSON export (as downloaded from the e-filing portal).
    * Returns { form, assessmentYear, residentialStatus, hasScheduleFA, faSections[], hasScheduleFSI, hasScheduleTR }.
@@ -247,6 +313,7 @@
     var fa = findKey(root, function (k) { return /^ScheduleFA$/i.test(k); }, 0);
     var fsi = findKey(root, function (k) { return /^ScheduleFSI$/i.test(k); }, 0);
     var tr = findKey(root, function (k) { return /^ScheduleTR1?$/i.test(k); }, 0);
+    var sec = findKey(root, function (k) { return /^ReturnFileSec$/i.test(k); }, 0);
 
     var sections = [];
     if (fa && fa.value && typeof fa.value === "object") {
@@ -264,10 +331,19 @@
     var ayVal = ay ? String(ay.value) : "";
     if (/^\d{4}$/.test(ayVal)) ayVal = ayVal + "-" + String((Number(ayVal) + 1) % 100).padStart(2, "0");
 
+    var formNo = (/(\d)/.exec(form) || [])[1];
+    var resCode = res ? String(res.value).toUpperCase() : "";
     return {
       form: form || "unknown",
+      formLabel: formNo ? "ITR-" + formNo : "unknown form",
+      // ITR-1 (Sahaj) and ITR-4 (Sugam) have no Schedule FA; a resident with foreign assets must use ITR-2 or ITR-3.
+      formHasNoScheduleFA: formNo === "1" || formNo === "4",
       assessmentYear: ayVal || "unknown",
-      residentialStatus: res ? String(res.value) : "unknown",
+      calendarYear: /^\d{4}-/.test(ayVal) ? Number(ayVal.slice(0, 4)) - 1 : null,
+      residentialStatus: resCode || "unknown",
+      residentialLabel: RES_LABELS[resCode] || (resCode ? "code " + resCode : "not found"),
+      mustReportFA: resCode === "RES",
+      returnType: sec ? (RETURN_SECTIONS[String(sec.value)] || "section code " + sec.value) : "",
       hasScheduleFA: !!fa,
       faSections: sections,
       faRowCount: sections.reduce(function (n, s) { return n + s.rows.length; }, 0),
@@ -280,6 +356,13 @@
   var STOPWORDS = ["bank", "corp", "corporation", "company", "account", "accounts", "shares", "share", "stock", "stocks",
     "rsus", "espp", "esop", "esops", "limited", "group", "holdings", "international", "national", "savings", "fund", "funds"];
 
+  // Schedule FA tables where each asset type is normally reported, so a bank name does not match a share entry.
+  var TYPE_TABLES = {
+    rsu: ["A2", "A3", "D"], espp: ["A2", "A3", "D"], esop: ["A3", "B", "D"], shares: ["A2", "A3", "D"],
+    brokerage: ["A2", "A3"], bank: ["A1", "E"], property: ["C"], insurance: ["A4", "D"], pension: ["A2", "A4", "D"],
+    crypto: ["D", "A2"], business: ["A3", "B", "F"]
+  };
+
   function matchAssetsToFilings(assets, filings) {
     return (assets || []).map(function (a) {
       var words = String(a.description || "").toLowerCase().split(/[^a-z0-9]+/).filter(function (w) {
@@ -288,6 +371,9 @@
       var hits = [];
       (filings || []).forEach(function (f) {
         f.faSections.forEach(function (s) {
+          var code = (/^([A-G]\d?):/.exec(s.label) || [])[1];
+          var allowed = TYPE_TABLES[a.type];
+          if (allowed && code && allowed.indexOf(code) === -1) return;
           s.rows.forEach(function (r) {
             var hay = (r.name + " " + r.country).toLowerCase();
             if (words.some(function (w) { return hay.indexOf(w) !== -1; })) {
@@ -300,12 +386,77 @@
     });
   }
 
+  /**
+   * For each asset, list every assessment year in which it should appear in Schedule FA and what the uploaded
+   * returns show. Status per year:
+   *  found        a Schedule FA row matches the description
+   *  missing      return uploaded, resident, but no matching row
+   *  wrong-form   return filed on ITR-1 or ITR-4, which has no Schedule FA
+   *  not-resident return shows RNOR or non-resident status, so Schedule FA was not required that year
+   *  not-uploaded no return uploaded for that year
+   */
+  function coverage(assets, filings, lastDueCy) {
+    var matches = matchAssetsToFilings(assets, filings);
+    return matches.map(function (m) {
+      var a = m.asset;
+      var from = Number(a.acquiredYear) || null;
+      var years = from ? requiredFaYears(from, a.soldYear, lastDueCy) : [];
+      var rows = years.map(function (y) {
+        var f = (filings || []).filter(function (x) { return x.assessmentYear === y.assessmentYear; })[0];
+        var status;
+        if (!f) status = "not-uploaded";
+        else if (f.residentialStatus === "NRI" || f.residentialStatus === "RNOR") status = "not-resident";
+        else if (m.hits.some(function (h) { return h.assessmentYear === y.assessmentYear; })) status = "found";
+        else if (f.formHasNoScheduleFA) status = "wrong-form";
+        else status = "missing";
+        return { calendarYear: y.calendarYear, assessmentYear: y.assessmentYear, status: status };
+      });
+      var gaps = rows.filter(function (r) { return r.status === "missing" || r.status === "wrong-form"; }).length;
+      var unknown = rows.filter(function (r) { return r.status === "not-uploaded"; }).length;
+      var verdict = !from ? "no-year" : gaps ? "gaps" : unknown ? "incomplete" : "complete";
+      return { asset: a, years: rows, gaps: gaps, notUploaded: unknown, verdict: verdict };
+    });
+  }
+
+  /** Documents to gather for Form 1, by asset type (Form 1 Part B item 2(iv) and the annexure; e-filing FAQ Q24). */
+  var DOCS_COMMON = ["Proof of how you acquired it and where the money came from (Form 1 asks for proof of acquisition)."];
+  var DOCS_BY_TYPE = {
+    rsu: ["Grant and vesting confirmations or the broker's release statements for each vest.", "Payslips or Form 16 showing the RSU perquisite taxed in India (this proves the shares came from taxed income).", "Broker statement showing shares held on 31 Mar 2026, and the high and low price that day.", "Sale confirmations for any shares sold, including sell-to-cover sales."],
+    espp: ["ESPP purchase confirmations (purchase date, price paid, market price, quantity).", "Payslips showing ESPP deductions from post-tax salary and the discount taxed as a perquisite.", "Broker statement showing shares held on 31 Mar 2026, and the high and low price that day.", "Sale confirmations for any shares sold."],
+    esop: ["Grant letter and exercise confirmations.", "Payslips or Form 16 showing the perquisite taxed on exercise.", "For unlisted company shares: the company's balance sheet for the book-value formula, or a valuer's report."],
+    shares: ["Broker statements and contract notes for purchases.", "LRS remittance advice (Form A2) from your Indian bank, showing money sent from taxed income.", "Holdings statement on 31 Mar 2026 and the high and low price that day."],
+    brokerage: ["Account opening documents and statements since opening.", "Proof of every deposit's source (salary, LRS remittance, sale proceeds)."],
+    bank: ["Bank statements from the day the account was opened up to 31 Mar 2026 (the value is the total of all deposits, not the balance).", "Proof of the source of each deposit.", "For joint accounts: the share of each holder, if defined."],
+    property: ["Purchase deed and payment proof.", "Valuation report from a valuer recognised in that country, as on 31 Mar 2026 (or use indexed cost if you have no report).", "Rental agreements and income records, if let out."],
+    insurance: ["Policy document and premium payment records.", "Surrender or cash value statement as on 31 Mar 2026."],
+    pension: ["Plan statements showing contributions and the balance on 31 Mar 2026.", "Proof that contributions came from salary taxed in India or earned while non-resident."],
+    crypto: ["Exchange or wallet statements showing purchases, transfers and holdings on 31 Mar 2026.", "Proof of the source of funds for each purchase."],
+    loan: ["Loan agreement or other proof of the amount lent and to whom.", "Proof of the source of the money lent."],
+    business: ["Share certificates, partnership or LLP deeds, or trust deeds.", "The entity's balance sheet as on 31 Mar 2026 (net-asset value) or a valuer's report."],
+    other: ["Purchase invoice or other proof of cost.", "Valuer's report as on 31 Mar 2026 for jewellery, bullion or art (or use indexed cost)."]
+  };
+
+  function documentsFor(assets) {
+    var seen = {}, out = [];
+    (assets || []).forEach(function (a) {
+      if (!a.type || seen[a.type]) return;
+      seen[a.type] = true;
+      out.push({ type: a.type, label: ASSET_TYPES[a.type] || a.type, docs: DOCS_BY_TYPE[a.type] || DOCS_BY_TYPE.other });
+    });
+    return { common: DOCS_COMMON.concat(["PAN, and passport details for any year you claim you were non-resident."]), byType: out };
+  }
+
   root.FastDS = {
     ASSET_TYPES: ASSET_TYPES,
     INCOME_TYPES: INCOME_TYPES,
     FUNDING: FUNDING,
     FA_STATUS: FA_STATUS,
     valueQuotedShares: valueQuotedShares,
+    valueLots: valueLots,
+    ayForCalendarYear: ayForCalendarYear,
+    requiredFaYears: requiredFaYears,
+    coverage: coverage,
+    documentsFor: documentsFor,
     classifyAsset: classifyAsset,
     classifyIncome: classifyIncome,
     eligibilityBlocks: eligibilityBlocks,
