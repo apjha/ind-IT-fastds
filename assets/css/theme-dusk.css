@@ -1,0 +1,154 @@
+/*
+ * Dusk theme: a calm finance look shared by every tool page. Load after style.css.
+ * Palette inspired by Hallmark's "Dusk" theme (slate panels, periwinkle accent, amber for "needs attention").
+ * Components: .wizard-layout, .stepper, .step-panel, .step-nav, .ledger, .seg. Behaviour lives in assets/js/wizard.js.
+ */
+:root {
+  --bg: #f4f3f8;
+  --fg: #1d1f2b;
+  --muted: #5f6375;
+  --line: #dddbe6;
+  --card: #ffffff;
+  --accent: #4553c9;
+  --accent-soft: #e7e9fb;
+  --on-accent: #ffffff;
+  --good: #2f7d5b;
+  --attention: #9a5b00;
+  --bad: #b3261e;
+  --warn-bg: #fff6e6;
+  --warn-line: #ecc57a;
+  --ledger-bg: #23252f;
+  --ledger-fg: #ecebf3;
+  --ledger-muted: #a3a6b8;
+  --ledger-line: #3a3d4b;
+  --ledger-accent: #b4bdf7;
+  --ledger-amber: #f2b45a;
+  --ledger-good: #8fd3b1;
+  --radius: 14px;
+  --shadow: 0 1px 2px rgba(20, 22, 40, 0.06), 0 8px 24px rgba(20, 22, 40, 0.06);
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14151c;
+    --fg: #e9e8f0;
+    --muted: #a3a6b8;
+    --line: #2c2e3a;
+    --card: #1c1e27;
+    --accent: #b4bdf7;
+    --accent-soft: #2a2d45;
+    --on-accent: #14151c;
+    --good: #8fd3b1;
+    --attention: #f2b45a;
+    --bad: #ff8a80;
+    --warn-bg: #2b2416;
+    --warn-line: #6f5a2a;
+    --ledger-bg: #1f2130;
+    --ledger-line: #343749;
+  }
+}
+
+/* Numbers line up as they change. */
+input[type="number"], .num, table td, .ledger, .big { font-variant-numeric: tabular-nums; }
+
+body.tool main { max-width: 1180px; }
+.card { box-shadow: var(--shadow); border-radius: var(--radius); }
+h1 { letter-spacing: -0.01em; }
+
+/* Buttons: pill shaped, primary is filled. */
+button, .file-btn { border-radius: 999px; }
+button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+button.primary:hover { filter: brightness(1.08); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Layout: 2/3 wizard + 1/3 sticky ledger ---------- */
+.wizard-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: 24px;
+  align-items: start;
+  margin: 16px 0 32px;
+}
+.wizard-main { min-width: 0; }
+
+/* ---------- Stepper ---------- */
+.stepper { margin: 0 0 12px; }
+.stepper ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.stepper button {
+  display: flex; align-items: center; gap: 8px; margin: 0;
+  border: 1px solid var(--line); background: var(--card); color: var(--fg);
+  padding: 6px 12px 6px 6px; font-size: 0.9rem;
+}
+.stepper button:hover { background: var(--accent-soft); color: var(--fg); }
+.stepper .num {
+  width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center;
+  background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 0.8rem;
+}
+.stepper button[aria-current="step"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.stepper button[aria-current="step"] .num { background: var(--on-accent); color: var(--accent); }
+.stepper button.done .num { background: var(--good); color: #fff; }
+.stepper button.attention .num { background: var(--attention); color: #fff; }
+.stepper .opt { font-size: 0.75rem; opacity: 0.75; }
+.step-count { font-size: 0.85rem; color: var(--muted); margin: 0 0 4px; }
+
+/* ---------- Step panels ---------- */
+.step-panel[hidden] { display: none !important; }
+.step-panel > h2:first-child, .step-panel > .step-count + h2 { margin-top: 0.3em; }
+.step-nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 20px; border-top: 1px solid var(--line); padding-top: 14px; }
+.step-nav .spacer { flex: 1; }
+
+/* ---------- Ledger (live summary) ---------- */
+.ledger {
+  position: sticky; top: 16px;
+  background: var(--ledger-bg); color: var(--ledger-fg);
+  border-radius: 18px; padding: 18px 18px 14px; box-shadow: 0 12px 32px rgba(20, 22, 40, 0.22);
+}
+.ledger h2, .ledger h3 { margin: 0 0 2px; font-size: 1.05rem; color: var(--ledger-fg); }
+.ledger .sub, .ledger .muted { color: var(--ledger-muted); font-size: 0.82rem; }
+.ledger a { color: var(--ledger-accent); }
+.ledger-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--ledger-line); }
+.ledger-row .label { min-width: 0; }
+.ledger-row .label div:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ledger-row .amount { font-weight: 600; white-space: nowrap; }
+.ledger-total { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0 6px; border-top: 1px solid var(--ledger-line); }
+.ledger-total .amount { font-size: 1.6rem; font-weight: 700; }
+.chip { display: inline-flex; align-items: center; gap: 5px; font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--ledger-line); white-space: nowrap; }
+.chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.chip.good { color: var(--ledger-good); }
+.chip.attention { color: var(--ledger-amber); }
+.chip.accent { color: var(--ledger-accent); }
+.chip.muted { color: var(--ledger-muted); }
+.ledger-note { margin-top: 10px; padding: 8px 10px; border: 1px solid var(--ledger-line); border-radius: 10px; font-size: 0.82rem; }
+.ledger-note.attention { border-color: rgba(242, 180, 90, 0.5); }
+.ledger-toggle { display: none; }
+
+/* ---------- Segmented control ---------- */
+.seg { display: inline-flex; flex-wrap: wrap; gap: 0; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--card); }
+.seg label { position: relative; margin: 0; cursor: pointer; }
+.seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.seg span { display: block; padding: 5px 14px; border-radius: 999px; font-size: 0.9rem; color: var(--muted); }
+.seg input:checked + span { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.seg input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 1px; }
+
+/* ---------- Phones: ledger becomes a bottom sheet ---------- */
+@media (max-width: 900px) {
+  .wizard-layout { grid-template-columns: 1fr; }
+  body.tool { padding-bottom: 84px; }
+  .ledger {
+    position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 20;
+    border-radius: 18px 18px 0 0; max-height: 70vh; overflow: auto; padding: 10px 16px 12px;
+  }
+  .ledger-toggle {
+    display: flex; width: 100%; justify-content: space-between; align-items: center;
+    background: transparent; border: 0; color: var(--ledger-fg); margin: 0; padding: 4px 0; font-weight: 600;
+  }
+  .ledger:not(.open) .ledger-body { display: none; }
+}
+
+@media print {
+  .stepper, .step-nav, .ledger-toggle { display: none !important; }
+  .step-panel[hidden] { display: block !important; }
+  .wizard-layout { display: block; }
+  .ledger { position: static; background: none; color: inherit; box-shadow: none; border: 1px solid #999; }
+}
