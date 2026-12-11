@@ -1,0 +1,21 @@
+{
+  "ITR": {
+    "ITR2": {
+      "CreationInfo": { "SWVersionNo": "1.0", "SWCreatedBy": "SW00000000" },
+      "Form_ITR2": { "FormName": "ITR-2", "AssessmentYear": "2025" },
+      "PartA_GEN1": {
+        "PersonalInfo": { "AssesseeName": { "FirstName": "SAMPLE", "SurNameOrOrgName": "TAXPAYER" }, "PAN": "ABCDE1234F" },
+        "FilingStatus": { "ResidentialStatus": "RES" }
+      },
+      "ScheduleFA": {
+        "DetailsForiegnBank": [
+          { "CountryName": "UNITED STATES OF AMERICA", "CountryCodeExcludingIndia": "2", "NameOfBank": "Example Bank NA", "ForeignAccountNumber": "XXXX1234", "AccOpenDate": "2023-04-01", "PeakBalanceDuringPeriod": 250000, "ClosingBalance": 120000, "GrossInterestPaid": 1500 }
+        ],
+        "DtlsForeignEquityDebtInterest": [
+          { "CountryName": "UNITED STATES OF AMERICA", "NameOfEntity": "Example Corp Inc", "NatureOfEntity": "Company", "DateOfAcq": "2024-03-15", "InitialValOfInvstmnt": 800000, "PeakValueOfInvestment": 1100000, "ClosingValue": 1050000, "TotGrossAmtPaidCredited": 9000, "TotGrossProceeds": 0 }
+        ]
+      },
+      "ScheduleFSI": { "ScheduleFSIDtls": [] }
+    }
+  }
+}

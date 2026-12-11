@@ -2,7 +2,7 @@
 
 A free, open-source, plain-language helper for individual taxpayers in India:
 
-- **FAST-DS 2026 guide** (in progress): does the Foreign Assets of Small Taxpayers Disclosure Scheme, 2026 apply to your RSUs, ESPP shares, foreign bank or brokerage accounts, property abroad, insurance, pensions or other foreign assets? What must you disclose and what would you pay? A past-ITR checker reads your ITR JSON files and shows, year by year, whether each foreign asset was already declared in Schedule FA.
+- **FAST-DS 2026 guide** (first version ready): does the Foreign Assets of Small Taxpayers Disclosure Scheme, 2026 apply to your RSUs, ESPP shares, foreign bank or brokerage accounts, property abroad, insurance, pensions or other foreign assets? What must you disclose and what would you pay? A past-ITR checker reads your ITR JSON files and shows, year by year, whether each foreign asset was already declared in Schedule FA.
 - **Income tax calculator** (planned): FY 2026-27 under the Income-tax Act, 2025, old vs new regime, Form 16 pre-fill and an advance tax planner.
 
 Every rate, threshold and deadline links to its official source (Act section, CBDT notification, circular or FAQ).

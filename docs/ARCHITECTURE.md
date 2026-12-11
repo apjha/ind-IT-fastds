@@ -17,6 +17,10 @@
 | `assets/css/style.css` | Shared styles (light and dark) |
 | `assets/js/common.js` | `window.TaxUI`: source links, file reading, rupee formatting |
 | `data/sources.js` | `window.TAX_SOURCES`: registry of official sources |
+| `data/fastds-2026.js` | `window.FASTDS_RULES`: FAST-DS limits, rates, dates, with source ids |
+| `assets/js/fastds-logic.js` | `window.FastDS`: pure FAST-DS logic (classification, totals, ITR JSON parsing) |
+| `fastds/app.js` | FAST-DS page wiring |
+| `tests/` | Logic tests and fake fixtures. Run `node tests/fastds-logic.test.js` |
 
 ## Citing a source in a page
 
