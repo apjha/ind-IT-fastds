@@ -150,8 +150,8 @@
   }
 
   var timer = null;
-  function updateLater() { clearTimeout(timer); timer = setTimeout(function () { renderSummary(); renderMatches(); renderDocs(); }, 250); }
-  function update() { renderAssets(); renderIncomes(); renderSummary(); renderMatches(); renderDocs(); }
+  function updateLater() { clearTimeout(timer); timer = setTimeout(function () { renderSummary(); renderMatches(); renderDocs(); renderLedger(); }, 200); }
+  function update() { renderAssets(); renderIncomes(); renderSummary(); renderMatches(); renderDocs(); renderLedger(); }
 
   // ---------- RSU / ESPP calculator ----------
   var LOT_STATUS = { held: "Still held", soldAfter: "Held, sold after 31 Mar 2026", soldBefore: "Sold before 31 Mar 2026" };
@@ -209,7 +209,7 @@
       acquiredYear: res.earliestYear || "", soldYear: res.heldQty > 0 ? "" : (res.latestSoldYear || "")
     });
     update();
-    location.hash = "#checker";
+    if (wiz) wiz.go("checker");
   }
 
   // ---------- Save / load ----------
@@ -309,6 +309,86 @@
     out.appendChild(card);
   }
 
+  // ---------- Live ledger (sticky summary) ----------
+  var wiz = null;
+  var CHIP = { A: ["attention", "Cat A · 60%"], B: ["accent", "Cat B · ₹1 lakh"], none: ["good", "Nothing to declare"] };
+
+  function gateState() {
+    var res = $("g-resident").value, pmla = $("g-pmla").value, bma = $("g-bma").value;
+    if (!res || !pmla || !bma) return "";
+    return F.eligibilityBlocks({ residentInYear: res === "yes", pmla: pmla === "yes", bmaConcluded: bma === "yes" }).length ? "attention" : "done";
+  }
+  function assetReady(a) { return a.type && a.funding && a.inScheduleFA; }
+  function coverageGaps() {
+    var good = filings.filter(function (f) { return !f.error; }).map(function (f) { return f.parsed; });
+    var named = state.assets.filter(function (a) { return a.description; });
+    if (!good.length || !named.length) return 0;
+    return F.coverage(named, good).reduce(function (n, c) { return n + (c.gaps ? 1 : 0); }, 0);
+  }
+
+  function stepStatus(id) {
+    if (id === "eligible") return gateState();
+    if (id === "checker") {
+      if (state.assets.length === 0) return "";
+      return state.assets.every(assetReady) ? "done" : "attention";
+    }
+    if (id === "income") return state.incomes.length ? (state.incomes.every(function (i) { return i.type && i.fy; }) ? "done" : "attention") : "";
+    if (id === "past-itr") return filings.length ? (coverageGaps() ? "attention" : "done") : "";
+    return "";
+  }
+
+  function row(label, sub, amount, chip) {
+    return el("div", { className: "ledger-row" }, [
+      el("div", { className: "label" }, [el("div", { text: label }), sub ? el("div", { className: "sub", text: sub }) : null]),
+      el("div", { style: "text-align:right" }, [amount !== null ? el("div", { className: "amount", text: amount }) : null, chip ? el("span", { className: "chip " + chip[0], text: chip[1] }) : null])
+    ]);
+  }
+
+  function renderLedger() {
+    var body = $("ledger-body");
+    if (!body) return;
+    body.textContent = "";
+    var days = F.daysUntil(R.lastDateToDeclare);
+    body.appendChild(el("h2", { text: "Your FAST-DS estimate" }));
+    body.appendChild(el("div", { className: "sub", text: (days > 0 ? days + " days left to file Form 1" : "The filing window has closed") + " · values as on 31 Mar 2026" }));
+
+    var g = gateState();
+    body.appendChild(row("Can I use it?", g ? null : "Answer the 3 questions in step 1", null,
+      g === "done" ? ["good", "Eligible"] : g === "attention" ? ["attention", "Not for some items"] : ["muted", "Not answered"]));
+
+    var ready = state.assets.filter(assetReady);
+    var readyInc = state.incomes.filter(function (i) { return i.type && i.fy; });
+    state.assets.forEach(function (a) {
+      var name = a.description || F.ASSET_TYPES[a.type] || "Unnamed asset";
+      var c = assetReady(a) ? F.classifyAsset(a).category : null;
+      body.appendChild(row(name, a.type ? (F.ASSET_TYPES[a.type] || "").split(" (")[0] : "Choose a type", UI.inr(Number(a.valueInr) || 0), c ? CHIP[c] : ["muted", "Incomplete"]));
+    });
+    readyInc.forEach(function (i) {
+      var c = F.classifyIncome(i).category;
+      body.appendChild(row(F.INCOME_TYPES[i.type], "Income, FY " + i.fy, UI.inr(Number(i.amountInr) || 0), CHIP[c]));
+    });
+    if (state.assets.length === 0 && state.incomes.length === 0) {
+      body.appendChild(el("p", { className: "muted", text: "Add assets in step 2 and your estimate builds up here." }));
+    }
+
+    var s = F.summarise(ready, readyInc);
+    if (s.totalA > 0) body.appendChild(row("Category A: 60% of " + UI.inr(s.totalA), null, UI.inr(s.payableA), null));
+    if (s.countB > 0) body.appendChild(row("Category B fee, " + s.countB + " asset(s)", "Total value " + UI.inr(s.totalB) + " of ₹5 crore limit", UI.inr(s.feeB), null));
+    var total = el("div", { className: "ledger-total" }, [el("div", {}, [el("div", { text: "Estimated amount" }), el("div", { className: "sub", text: "under FAST-DS" })]), el("div", { className: "amount", text: UI.inr(s.payable) })]);
+    body.appendChild(total);
+    $("ledger-mini").textContent = UI.inr(s.payable);
+    if (s.withoutSchemeA + s.withoutSchemeB > 0) body.appendChild(el("div", { className: "sub", text: "Without the scheme, exposure could be up to " + UI.inr(s.withoutSchemeA + s.withoutSchemeB) + "." }));
+
+    s.warnings.forEach(function (w) { body.appendChild(el("div", { className: "ledger-note attention", text: w })); });
+    if (s.smallBankAccountsHint) body.appendChild(el("div", { className: "ledger-note", text: "Only small bank accounts in Category B: you may not need the scheme (Supplementary FAQ Q67)." }));
+    var gaps = coverageGaps();
+    if (gaps) body.appendChild(el("div", { className: "ledger-note attention", text: gaps + " asset(s) missing from Schedule FA in at least one year. See step 4." }));
+    var incomplete = state.assets.length - ready.length;
+    if (incomplete > 0) body.appendChild(el("div", { className: "ledger-note attention", text: incomplete + " asset(s) need more answers before they count." }));
+    body.appendChild(el("div", { className: "sub", style: "margin-top:10px", text: "Estimate only, not tax advice." }));
+    if (wiz) wiz.refresh();
+  }
+
   // ---------- Documents ----------
   function renderDocs() {
     var box = $("docs-out");
@@ -342,13 +422,19 @@
         return { name: file.name, parsed: F.parseItrJson(json) };
       });
     });
-    Promise.all(jobs).then(function (results) { filings = filings.concat(results); renderFilings(); });
+    Promise.all(jobs).then(function (results) { filings = filings.concat(results); renderFilings(); renderLedger(); });
   }
 
   // ---------- Init ----------
   document.addEventListener("DOMContentLoaded", function () {
     renderDeadline();
-    ["g-resident", "g-pmla", "g-bma"].forEach(function (id) { $(id).addEventListener("change", renderGate); });
+    ["g-resident", "g-pmla", "g-bma"].forEach(function (id) { $(id).addEventListener("change", function () { renderGate(); renderLedger(); }); Wizard.segmented($(id)); });
+    Wizard.segmented($("rc-type"));
+    wiz = Wizard.init($("stepper"), document.querySelectorAll(".step-panel"), { status: stepStatus });
+    $("ledger-toggle").addEventListener("click", function () {
+      var open = $("ledger").classList.toggle("open");
+      $("ledger-toggle").setAttribute("aria-expanded", open ? "true" : "false");
+    });
     $("add-asset").addEventListener("click", function () { state.assets.push({ id: nextId++, type: "", description: "", valueInr: "", funding: "", inScheduleFA: "" }); update(); });
     $("add-income").addEventListener("click", function () { state.incomes.push({ id: nextId++, type: "", fy: "", amountInr: "", offeredToTax: false }); update(); });
     $("rc-rate").value = R.usdInrOnValuationDate;

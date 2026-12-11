@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FAST-DS 2026 guide | IT + FAST-DS Helper</title>
   <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/theme-dusk.css">
   <link rel="stylesheet" href="fastds.css">
 </head>
-<body>
+<body class="tool">
   <header class="site-header">
     <nav><a href="../index.html"><strong>IT + FAST-DS Helper</strong></a><a href="../fastds/index.html">FAST-DS 2026</a><a href="../calculator/index.html">Tax calculator</a></nav>
   </header>
@@ -29,13 +30,9 @@
       <ol>
         <li><a href="#what">What is FAST-DS?</a></li>
         <li><a href="#start">Start here: find your situation</a></li>
-        <li><a href="#eligible">Can I use it?</a></li>
+        <li><a href="#tool">Check your own situation (5 steps)</a></li>
         <li><a href="#categories">The two categories and what you pay</a></li>
         <li><a href="#by-asset">Guide by type of asset</a></li>
-        <li><a href="#checker">Check your own assets</a></li>
-        <li><a href="#rsu-calc">RSU and ESPP calculator</a></li>
-        <li><a href="#past-itr">Check your past returns (Schedule FA)</a></li>
-        <li><a href="#docs">Documents to gather and your summary</a></li>
         <li><a href="#after">What happens after you file</a></li>
         <li><a href="#alternatives">When you may not need the scheme</a></li>
         <li><a href="#glossary">Glossary</a></li>
@@ -44,7 +41,7 @@
 
     <!-- 1. What -->
     <section id="what">
-      <h2>1. What is FAST-DS?</h2>
+      <h2>What is FAST-DS?</h2>
       <p>Residents of India must report every foreign asset they hold, such as shares in a US broker account or a bank account abroad, in <strong>Schedule FA</strong> of their income tax return each year, even if the income on it was taxed. Many salaried people with RSUs or ESPP, returning NRIs and former students missed this. Under the <strong>Black Money Act, 2015</strong>, missing Schedule FA can mean a penalty of up to ₹10 lakh per asset, and untaxed foreign income can face tax plus penalty of about 120%.</p>
       <p>FAST-DS is a one-time window (16 August to 31 December 2026) to fix this at a much lower cost, in return for immunity from further tax, penalty and prosecution under the Black Money Act for what you declare.</p>
       <details class="help">
@@ -82,18 +79,25 @@
       </div>
     </section>
 
-    <!-- 2. Eligibility -->
-    <section id="eligible">
-      <h2>2. Can I use it?</h2>
+    <!-- Checker wizard -->
+    <section id="tool">
+      <h2>Check your own situation</h2>
+      <p class="muted">Five short steps. You can jump between steps at any time; nothing you enter is lost.</p>
+      <div class="wizard-layout">
+        <div class="wizard-main">
+          <nav class="stepper" id="stepper" aria-label="Checker steps"></nav>
+          <section class="step-panel" id="eligible" data-step-title="Can I use it?">
+      <h2>Can I use it?</h2>
+      <p>Three yes-or-no questions rule out the cases the scheme does not cover.</p>
       <div class="card">
         <label class="q">Were you <strong>resident</strong> in India in the year the foreign income arose or the asset was acquired?
-          <select id="g-resident"><option value="">Choose</option><option value="yes">Yes</option><option value="no">No</option></select>
+          <select id="g-resident" aria-label="Resident in the relevant year"><option value="">Choose</option><option value="yes">Yes</option><option value="no">No</option></select>
         </label>
         <label class="q">Is any of it linked to <strong>money-laundering (PMLA) proceedings</strong> already started against you?
-          <select id="g-pmla"><option value="">Choose</option><option value="no">No</option><option value="yes">Yes</option></select>
+          <select id="g-pmla" aria-label="PMLA proceedings"><option value="">Choose</option><option value="no">No</option><option value="yes">Yes</option></select>
         </label>
         <label class="q">Has a <strong>Black Money Act assessment or penalty</strong> already been completed for any of these items? (A pending notice is fine.)
-          <select id="g-bma"><option value="">Choose</option><option value="no">No</option><option value="yes">Yes</option></select>
+          <select id="g-bma" aria-label="Black Money Act assessment done"><option value="">Choose</option><option value="no">No</option><option value="yes">Yes</option></select>
         </label>
         <div id="g-result" class="result" aria-live="polite"></div>
         <details class="help">
@@ -108,9 +112,125 @@
       </div>
     </section>
 
+          <section class="step-panel" id="checker" data-step-title="Foreign assets">
+      <h2>Your foreign assets</h2>
+      <p>Add each foreign asset you hold or held while resident. The summary panel sorts each one into a category and updates your estimate as you type. Nothing leaves your browser.</p>
+      <div class="card">
+        <h3>Assets</h3>
+        <div id="asset-list"></div>
+        <button type="button" id="add-asset">+ Add an asset</button>
+        <button type="button" id="load-sample" class="secondary">Try it with sample data</button>
+        <details class="help">
+          <summary>What do these fields mean?</summary>
+          <dl>
+            <dt>Type</dt><dd>What the asset is. RSU and ESPP shares are listed separately because their tax history is different from shares you bought yourself.</dd>
+            <dt>Description</dt><dd>A name you will recognise, such as the employer or broker ("Example Corp shares at Example Broker"). The past-return check looks for these words in your old Schedule FA, so use the name as it appeared there.</dd>
+            <dt>Value on 31 Mar 2026</dt><dd>For shares: the higher of what they cost you and their market value that day (use the <a href="#rsu-calc">RSU and ESPP calculator</a>). For bank accounts: the total of all deposits since opening. For property: the higher of cost and a valuer's figure.</dd>
+            <dt>Bought with money that was…</dt><dd>This decides the category. "Taxed" covers salary shown in Form 16, including the RSU or ESPP perquisite your employer taxed.</dd>
+            <dt>Year first acquired / year sold</dt><dd>Used to work out which past returns should have listed the asset. Leave "year sold" empty if you still hold some of it.</dd>
+            <dt>Shown in Schedule FA?</dt><dd>Whether your past returns listed it. Not sure? Choose "Not sure" and upload your returns in the <a href="#past-itr">past-return check</a>.</dd>
+          </dl>
+        </details>
+      </div>
+
+      <div class="card" id="rsu-calc">
+      <h3>RSU and ESPP calculator</h3>
+      <p>Enter each vest (RSU) or purchase (ESPP) as a separate lot. The calculator values every lot the way the rules require and adds them up. You can then add the total to your asset list in one click.</p>
+      <details class="help">
+        <summary>What is this? (with an example)</summary>
+        <p>The rules value each share at the <strong>higher of what it cost you and its value</strong>. For shares you still held on 31 March 2026, the value is the average of that day's highest and lowest price. For shares you sold earlier, it is the sale price. Dollar amounts are converted at ₹94.6543, the RBI rate published on 30 March 2026 (no rate was published on 31 March).</p>
+        <p><strong>Your cost</strong> for RSUs is the value taxed as salary on the vesting date (your payslip or Form 16 shows it as a perquisite). For ESPP it is the market price on the purchase date.</p>
+        <p><strong>Example:</strong> 10 shares vested in June 2023, taxed at ₹50,000. On 31 March 2026 the high was $110 and the low $90, an average of $100. Market value = 10 × $100 × ₹94.6543 = ₹94,654, which is higher than the cost, so the declared value is ₹94,654.</p>
+        <p><strong>Where to find the numbers:</strong> your broker's "releases" or "purchases" report has the dates, quantities and prices. The high and low for 31 March 2026 are on the exchange's or broker's historical prices page.</p>
+      </details>
+      <div>
+        <div class="grid-4">
+          <label>Type<select id="rc-type"><option value="rsu">RSUs</option><option value="espp">ESPP shares</option><option value="shares">Other listed shares</option></select></label>
+          <label>Company or broker name<input type="text" id="rc-name" placeholder="e.g. Example Corp"></label>
+          <label>High price on 31 Mar 2026 (USD)<input type="number" id="rc-high" min="0" step="any"></label>
+          <label>Low price on 31 Mar 2026 (USD)<input type="number" id="rc-low" min="0" step="any"></label>
+          <label>USD to ₹ rate<input type="number" id="rc-rate" min="0" step="any"></label>
+        </div>
+        <div class="table-wrap">
+          <table class="lots">
+            <thead><tr><th>Date acquired</th><th>Shares</th><th>Your cost (₹)</th><th>Status on 31 Mar 2026</th><th>Date sold</th><th>Sale price per share (USD)</th><th>Value (₹)</th><th></th></tr></thead>
+            <tbody id="rc-lots"></tbody>
+          </table>
+        </div>
+        <button type="button" id="rc-add">+ Add a lot</button>
+        <div id="rc-out" class="result" aria-live="polite"></div>
+        <button type="button" id="rc-to-asset">Add this total to my assets</button>
+        <p class="muted">The rules do not say which exchange rate to use for a sale price. This calculator uses the 31 March 2026 rate for everything unless you change it; your CA may prefer the rate on the sale date. In Category B the fee is flat, so small differences only matter near the ₹5 crore limit.</p>
+        <p data-sources="fastds-faq-cbdt:Q24,Q25 fastds-faq-supplementary:Q55,Q73,Q93 notification-114-2026:Rule_3"></p>
+      </div>
+    </div>
+    </section>
+
+          <section class="step-panel" id="income" data-step-title="Unreported income" data-optional="true">
+      <h2>Foreign income you did not report</h2>
+      <p>Dividends, interest, sale gains or rent from abroad that never went into your Indian return. Skip this step if everything was reported.</p>
+      <div class="card">
+        <h3>Income items</h3>
+        <div id="income-list"></div>
+        <button type="button" id="add-income">+ Add income</button>
+      </div>
+
+      <details class="help">
+        <summary>What is this? (with an example)</summary>
+        <p>Your US broker paid you $200 of dividends on RSU shares in FY 2024-25, and you did not show it in Schedule FSI or pay tax on it in India. That dividend is unreported foreign income. Under the scheme it is Category A (60%). For FY 2025-26 a revised return is usually cheaper.</p>
+      </details>
+      <p data-sources="fastds-faq-supplementary:Q51,Q68,Q87"></p>
+    </section>
+
+          <section class="step-panel" id="past-itr" data-step-title="Past returns" data-optional="true">
+      <h2>Check your past returns (Schedule FA)</h2>
+      <p>Download the JSON of each past return from the e-filing portal (e-File → Income Tax Returns → View Filed Returns → Download JSON), then pick the files here. The page lists what each year's Schedule FA contained and looks for the assets you entered above.</p>
+      <details class="help">
+        <summary>Which years matter?</summary>
+        <p>Schedule FA follows the <strong>calendar year</strong>. The return for AY 2025-26 (FY 2024-25) reports assets held at any time from 1 January to 31 December 2024. Check every year since you first held a foreign asset while resident.</p>
+        <p><strong>Example:</strong> RSUs that first vested in June 2023 should appear in the returns for AY 2024-25 (calendar 2023), AY 2025-26 (2024) and AY 2026-27 (2025).</p>
+        <p><strong>Filed ITR-1 or ITR-4?</strong> Those forms have no Schedule FA. A resident who held any foreign asset had to file ITR-2 or ITR-3 instead, so a year filed on ITR-1 counts as not reported.</p>
+        <p><strong>Was I required to report?</strong> Only "resident and ordinarily resident" taxpayers must fill Schedule FA. If a return shows you as non-resident or RNOR, that year is shown as not required.</p>
+      </details>
+      <details class="help">
+        <summary>Is my data safe?</summary>
+        <p>Yes. The files are read by your own browser and are never uploaded anywhere. This page makes no network requests. Close the tab and the data is gone. Account numbers are not displayed.</p>
+      </details>
+      <label class="file-btn">Choose ITR JSON files<input type="file" id="itr-files" accept=".json,application/json" multiple></label>
+      <div id="itr-results" aria-live="polite"></div>
+      <p data-sources="fastds-faq-supplementary:Q52,Q93"></p>
+    </section>
+
+          <section class="step-panel" id="result" data-step-title="Result and documents">
+      <h2>Your result</h2>
+      <div class="card" id="summary" aria-live="polite"></div>
+      <button type="button" id="save-json">Save my entries to a file</button>
+      <label class="file-btn">Load entries from a file<input type="file" id="load-json" accept=".json,application/json"></label>
+      <p class="muted">Saved files stay on your computer. Keep them somewhere private.</p>
+      <p data-sources="fastds-faq-cbdt:Q15,Q16,Q17,Q19 fastds-faq-supplementary:Q66,Q67,Q68,Q70,Q82"></p>
+          <h3 id="docs">Documents to gather</h3>
+      <p>Form 1 asks for proof of how you acquired each asset and a list of all assets, with valuation reports where needed. This list is built from the assets you entered above.</p>
+      <details class="help">
+        <summary>What is this?</summary>
+        <p>A checklist to take to your chartered accountant, or to use while filling Form 1 on the e-filing portal (e-File → Income Tax Forms → File Income Tax Forms → "Forms as per other Acts"). Use <strong>Print or save as PDF</strong> to keep a copy of your summary; it includes your estimate and the past-return check.</p>
+      </details>
+      <div id="docs-out" class="card" aria-live="polite"></div>
+      <button type="button" id="print-summary">Print or save as PDF</button>
+      <p data-sources="notification-114-2026:Form_1 fastds-faq-cbdt:Q37,Q39 fastds-faq-efiling:Q12,Q24"></p>
+        </section>
+        </div>
+        <aside class="ledger" id="ledger" aria-label="Live summary" aria-live="polite">
+          <button type="button" class="ledger-toggle" id="ledger-toggle" aria-expanded="false"><span>Your estimate<span class="hint">tap for details</span></span><span id="ledger-mini" class="num">₹0</span></button>
+          <div class="ledger-body" id="ledger-body"></div>
+        </aside>
+      </div>
+    </section>
+
+    <h2 id="learn" class="learn-head">Learn how the scheme works</h2>
+
     <!-- 3. Categories -->
     <section id="categories">
-      <h2>3. The two categories and what you pay</h2>
+      <h2>The two categories and what you pay</h2>
       <div class="table-wrap">
       <table>
         <thead><tr><th></th><th>Category A (Sl. No. 1)</th><th>Category B (Sl. No. 2)</th></tr></thead>
@@ -134,7 +254,7 @@
 
     <!-- 4. By asset -->
     <section id="by-asset">
-      <h2>4. Guide by type of asset</h2>
+      <h2>Guide by type of asset</h2>
       <p class="muted">Click a type to see how FAST-DS treats it, how it is valued, and where it goes in Schedule FA.</p>
 
       <details class="asset-guide"><summary>RSUs (restricted stock units)</summary>
@@ -212,111 +332,9 @@
       </details>
     </section>
 
-    <!-- 5. Checker -->
-    <section id="checker">
-      <h2>5. Check your own assets</h2>
-      <p>Add each foreign asset and any foreign income you did not report. The checker sorts them into categories and estimates what you would pay. Nothing leaves your browser.</p>
-
-      <div class="card">
-        <h3>Foreign assets</h3>
-        <div id="asset-list"></div>
-        <button type="button" id="add-asset">+ Add an asset</button>
-        <button type="button" id="load-sample" class="secondary">Try it with sample data</button>
-        <details class="help">
-          <summary>What do these fields mean?</summary>
-          <dl>
-            <dt>Type</dt><dd>What the asset is. RSU and ESPP shares are listed separately because their tax history is different from shares you bought yourself.</dd>
-            <dt>Description</dt><dd>A name you will recognise, such as the employer or broker ("Example Corp shares at Example Broker"). The past-return check looks for these words in your old Schedule FA, so use the name as it appeared there.</dd>
-            <dt>Value on 31 Mar 2026</dt><dd>For shares: the higher of what they cost you and their market value that day (use the <a href="#rsu-calc">RSU and ESPP calculator</a>). For bank accounts: the total of all deposits since opening. For property: the higher of cost and a valuer's figure.</dd>
-            <dt>Bought with money that was…</dt><dd>This decides the category. "Taxed" covers salary shown in Form 16, including the RSU or ESPP perquisite your employer taxed.</dd>
-            <dt>Year first acquired / year sold</dt><dd>Used to work out which past returns should have listed the asset. Leave "year sold" empty if you still hold some of it.</dd>
-            <dt>Shown in Schedule FA?</dt><dd>Whether your past returns listed it. Not sure? Choose "Not sure" and upload your returns in the <a href="#past-itr">past-return check</a>.</dd>
-          </dl>
-        </details>
-      </div>
-
-      <div class="card">
-        <h3>Foreign income you did not report</h3>
-        <div id="income-list"></div>
-        <button type="button" id="add-income">+ Add income</button>
-      </div>
-
-      <div class="card" id="summary" aria-live="polite"></div>
-      <button type="button" id="save-json">Save my entries to a file</button>
-      <label class="file-btn">Load entries from a file<input type="file" id="load-json" accept=".json,application/json"></label>
-      <p class="muted">Saved files stay on your computer. Keep them somewhere private.</p>
-      <p data-sources="fastds-faq-cbdt:Q15,Q16,Q17,Q19 fastds-faq-supplementary:Q66,Q67,Q68,Q70,Q82"></p>
-    </section>
-
-    <!-- RSU / ESPP calculator -->
-    <section id="rsu-calc">
-      <h2>RSU and ESPP calculator</h2>
-      <p>Enter each vest (RSU) or purchase (ESPP) as a separate lot. The calculator values every lot the way the rules require and adds them up. You can then add the total to your asset list in one click.</p>
-      <details class="help">
-        <summary>What is this? (with an example)</summary>
-        <p>The rules value each share at the <strong>higher of what it cost you and its value</strong>. For shares you still held on 31 March 2026, the value is the average of that day's highest and lowest price. For shares you sold earlier, it is the sale price. Dollar amounts are converted at ₹94.6543, the RBI rate published on 30 March 2026 (no rate was published on 31 March).</p>
-        <p><strong>Your cost</strong> for RSUs is the value taxed as salary on the vesting date (your payslip or Form 16 shows it as a perquisite). For ESPP it is the market price on the purchase date.</p>
-        <p><strong>Example:</strong> 10 shares vested in June 2023, taxed at ₹50,000. On 31 March 2026 the high was $110 and the low $90, an average of $100. Market value = 10 × $100 × ₹94.6543 = ₹94,654, which is higher than the cost, so the declared value is ₹94,654.</p>
-        <p><strong>Where to find the numbers:</strong> your broker's "releases" or "purchases" report has the dates, quantities and prices. The high and low for 31 March 2026 are on the exchange's or broker's historical prices page.</p>
-      </details>
-      <div class="card">
-        <div class="grid-4">
-          <label>Type<select id="rc-type"><option value="rsu">RSUs</option><option value="espp">ESPP shares</option><option value="shares">Other listed shares</option></select></label>
-          <label>Company or broker name<input type="text" id="rc-name" placeholder="e.g. Example Corp"></label>
-          <label>High price on 31 Mar 2026 (USD)<input type="number" id="rc-high" min="0" step="any"></label>
-          <label>Low price on 31 Mar 2026 (USD)<input type="number" id="rc-low" min="0" step="any"></label>
-          <label>USD to ₹ rate<input type="number" id="rc-rate" min="0" step="any"></label>
-        </div>
-        <div class="table-wrap">
-          <table class="lots">
-            <thead><tr><th>Date acquired</th><th>Shares</th><th>Your cost (₹)</th><th>Status on 31 Mar 2026</th><th>Date sold</th><th>Sale price per share (USD)</th><th>Value (₹)</th><th></th></tr></thead>
-            <tbody id="rc-lots"></tbody>
-          </table>
-        </div>
-        <button type="button" id="rc-add">+ Add a lot</button>
-        <div id="rc-out" class="result" aria-live="polite"></div>
-        <button type="button" id="rc-to-asset">Add this total to my assets</button>
-        <p class="muted">The rules do not say which exchange rate to use for a sale price. This calculator uses the 31 March 2026 rate for everything unless you change it; your CA may prefer the rate on the sale date. In Category B the fee is flat, so small differences only matter near the ₹5 crore limit.</p>
-        <p data-sources="fastds-faq-cbdt:Q24,Q25 fastds-faq-supplementary:Q55,Q73,Q93 notification-114-2026:Rule_3"></p>
-      </div>
-    </section>
-
-    <!-- 6. Past ITR -->
-    <section id="past-itr">
-      <h2>6. Check your past returns (Schedule FA)</h2>
-      <p>Download the JSON of each past return from the e-filing portal (e-File → Income Tax Returns → View Filed Returns → Download JSON), then pick the files here. The page lists what each year's Schedule FA contained and looks for the assets you entered above.</p>
-      <details class="help">
-        <summary>Which years matter?</summary>
-        <p>Schedule FA follows the <strong>calendar year</strong>. The return for AY 2025-26 (FY 2024-25) reports assets held at any time from 1 January to 31 December 2024. Check every year since you first held a foreign asset while resident.</p>
-        <p><strong>Example:</strong> RSUs that first vested in June 2023 should appear in the returns for AY 2024-25 (calendar 2023), AY 2025-26 (2024) and AY 2026-27 (2025).</p>
-        <p><strong>Filed ITR-1 or ITR-4?</strong> Those forms have no Schedule FA. A resident who held any foreign asset had to file ITR-2 or ITR-3 instead, so a year filed on ITR-1 counts as not reported.</p>
-        <p><strong>Was I required to report?</strong> Only "resident and ordinarily resident" taxpayers must fill Schedule FA. If a return shows you as non-resident or RNOR, that year is shown as not required.</p>
-      </details>
-      <details class="help">
-        <summary>Is my data safe?</summary>
-        <p>Yes. The files are read by your own browser and are never uploaded anywhere. This page makes no network requests. Close the tab and the data is gone. Account numbers are not displayed.</p>
-      </details>
-      <label class="file-btn">Choose ITR JSON files<input type="file" id="itr-files" accept=".json,application/json" multiple></label>
-      <div id="itr-results" aria-live="polite"></div>
-      <p data-sources="fastds-faq-supplementary:Q52,Q93"></p>
-    </section>
-
-    <!-- Documents and summary -->
-    <section id="docs">
-      <h2>Documents to gather and your summary</h2>
-      <p>Form 1 asks for proof of how you acquired each asset and a list of all assets, with valuation reports where needed. This list is built from the assets you entered above.</p>
-      <details class="help">
-        <summary>What is this?</summary>
-        <p>A checklist to take to your chartered accountant, or to use while filling Form 1 on the e-filing portal (e-File → Income Tax Forms → File Income Tax Forms → "Forms as per other Acts"). Use <strong>Print or save as PDF</strong> to keep a copy of your summary; it includes your estimate and the past-return check.</p>
-      </details>
-      <div id="docs-out" class="card" aria-live="polite"></div>
-      <button type="button" id="print-summary">Print or save as PDF</button>
-      <p data-sources="notification-114-2026:Form_1 fastds-faq-cbdt:Q37,Q39 fastds-faq-efiling:Q12,Q24"></p>
-    </section>
-
     <!-- 7. After -->
     <section id="after">
-      <h2>7. What happens after you file</h2>
+      <h2>What happens after you file</h2>
       <ol class="steps">
         <li><strong>Form 1, by 31 Dec 2026:</strong> file online on the e-filing portal with proof of acquisition, a statement of assets and any valuation reports. You can revise it until Form 2 is issued.</li>
         <li><strong>Form 2:</strong> the department issues an order with the amount payable, within one month after the end of the month you filed.</li>
@@ -334,7 +352,7 @@
 
     <!-- 8. Alternatives -->
     <section id="alternatives">
-      <h2>8. When you may not need the scheme</h2>
+      <h2>When you may not need the scheme</h2>
       <ul>
         <li><strong>Already reported:</strong> if an asset was in Schedule FA every year and bought from taxed money, there is nothing to declare.</li>
         <li><strong>Small bank accounts:</strong> foreign bank accounts totalling ₹20 lakh or less, funded from disclosed income, are protected from the ₹10 lakh penalty (Supplementary FAQ Q67).</li>
@@ -351,7 +369,7 @@
 
     <!-- 9. Glossary -->
     <section id="glossary">
-      <h2>9. Glossary</h2>
+      <h2>Glossary</h2>
       <dl>
         <dt>Schedule FA</dt><dd>The part of ITR-2 and ITR-3 where residents list foreign assets held during the calendar year.</dd>
         <dt>Schedule FSI</dt><dd>The part of the return where you report income from outside India and claim foreign tax credit.</dd>
@@ -371,6 +389,7 @@
   <script src="../data/sources.js"></script>
   <script src="../data/fastds-2026.js"></script>
   <script src="../assets/js/common.js"></script>
+  <script src="../assets/js/wizard.js"></script>
   <script src="../assets/js/fastds-logic.js"></script>
   <script src="app.js"></script>
 </body>
