@@ -5,40 +5,110 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>India Income Tax and FAST-DS Helper</title>
   <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/theme-dusk.css">
+  <link rel="stylesheet" href="assets/css/landing.css">
 </head>
-<body>
+<body class="tool landing">
   <header class="site-header">
     <nav><a href="index.html"><strong>IT + FAST-DS Helper</strong></a><a href="fastds/index.html">FAST-DS 2026</a><a href="calculator/index.html">Tax calculator</a></nav>
   </header>
   <main>
-    <h1>India Income Tax and FAST-DS Helper</h1>
-    <p class="muted">A free, plain-language helper for individual taxpayers in India. Everything runs in your browser. Nothing you type or upload is sent anywhere.</p>
+    <section class="hero">
+      <div class="hero-text">
+        <p class="eyebrow">Free · Plain language · Runs in your browser</p>
+        <h1>Understand your Indian income tax, without the jargon.</h1>
+        <p class="lead">Two step-by-step tools for individual taxpayers: a FAST-DS 2026 checker for foreign assets such as RSUs, ESPP and bank accounts abroad, and an income tax calculator for FY 2026-27. Every rule links to its official source.</p>
+        <div class="hero-actions">
+          <a class="btn primary" href="fastds/index.html">Check FAST-DS 2026</a>
+          <a class="btn" href="calculator/index.html">Calculate my tax</a>
+        </div>
+        <p class="muted small">Nothing you type or upload is sent anywhere. There is no server, no sign-up and no tracking.</p>
+      </div>
 
-    <div class="notice"><strong>Not tax advice.</strong> This tool gives an estimate to help you understand your position. Check important decisions with a chartered accountant or the Income Tax Department before you file or pay.</div>
+      <aside class="ledger hero-ledger" aria-label="Key dates">
+        <h2>Key dates</h2>
+        <div class="sub">Counted from today, India time</div>
+        <div class="ledger-row">
+          <div class="label"><div>FAST-DS 2026: last date for Form 1</div><div class="sub">31 December 2026 · no extension announced</div></div>
+          <div style="text-align:right"><div class="amount" id="d-fastds">—</div><span class="chip attention" id="d-fastds-chip">days left</span></div>
+        </div>
+        <div class="ledger-row">
+          <div class="label"><div>Revised return for FY 2025-26</div><div class="sub">31 March 2027 · can fix Schedule FA for that year</div></div>
+          <div style="text-align:right"><div class="amount" id="d-revised">—</div><span class="chip accent">days left</span></div>
+        </div>
+        <div class="ledger-row">
+          <div class="label"><div>FAST-DS valuation date</div><div class="sub">Assets are valued as on this date</div></div>
+          <div style="text-align:right"><div class="amount">31 Mar 2026</div><span class="chip muted">fixed</span></div>
+        </div>
+        <p class="sources" data-sources="fastds-faq-cbdt:Q3,Q4 fastds-faq-supplementary:Q68"></p>
+      </aside>
+    </section>
 
-    <div class="tiles">
-      <a class="card tile" href="fastds/index.html">
-        <h2>FAST-DS 2026 guide</h2>
-        <p>Find out whether the Foreign Assets of Small Taxpayers Disclosure Scheme applies to your RSUs, ESPP shares, foreign bank accounts, property and other assets abroad, and check whether past returns already declared them.</p>
-        <p class="status">Status: first version ready</p>
+    <div class="notice"><strong>Not tax advice.</strong> These tools give estimates to help you understand where you stand. Check important decisions with a chartered accountant or the Income Tax Department before you file or pay.</div>
+
+    <h2 class="section-title">Choose a tool</h2>
+    <div class="tool-cards">
+      <a class="card tool-card" href="fastds/index.html">
+        <span class="tag-pill attention">Closes 31 Dec 2026</span>
+        <h3>FAST-DS 2026 checker</h3>
+        <p>For anyone who held foreign assets while resident in India and left them out of Schedule FA, or has foreign income they never reported.</p>
+        <ul class="ticks">
+          <li>Find out if you can use the scheme, and which category applies</li>
+          <li>Value RSU and ESPP lots the way the rules require</li>
+          <li>Upload past ITR JSON files to see which years missed an asset</li>
+          <li>Get a list of documents to gather for Form 1</li>
+        </ul>
+        <span class="go">Start the 5-step check →</span>
       </a>
-      <a class="card tile" href="calculator/index.html">
-        <h2>Income tax calculator</h2>
-        <p>Estimate your tax for FY 2026-27 under the old and new regimes, with help text and source links in every section, RSU/ESPP and capital gains, Form 16 pre-fill and an advance tax planner.</p>
-        <p class="status">Status: first version ready</p>
+      <a class="card tool-card" href="calculator/index.html">
+        <span class="tag-pill accent">FY 2026-27</span>
+        <h3>Income tax calculator</h3>
+        <p>For salaried people and investors who want to know their tax under the old and new regimes, with help text in every section.</p>
+        <ul class="ticks">
+          <li>Compare the old and new regimes side by side</li>
+          <li>Include RSUs, ESPP and capital gains</li>
+          <li>Pre-fill from your Form 16</li>
+          <li>Plan your advance tax instalments</li>
+        </ul>
+        <span class="go">Start the calculator →</span>
       </a>
     </div>
 
-    <details class="help">
-      <summary>Is my data safe?</summary>
-      <p>Yes. This site has no server. Files you pick, such as an ITR JSON or a Form 16, are read by your own browser and are forgotten when you close the tab. You can also download this project and open <code>index.html</code> offline.</p>
-    </details>
+    <h2 class="section-title">How it works</h2>
+    <ol class="how">
+      <li><span class="how-num">1</span><div><strong>Answer short steps.</strong> Each step asks only a few questions, with a "What is this?" panel and an example.</div></li>
+      <li><span class="how-num">2</span><div><strong>Watch the live summary.</strong> The panel beside the steps updates as you type, so you see how each answer changes the result.</div></li>
+      <li><span class="how-num">3</span><div><strong>Save or print.</strong> Keep your entries in a file on your own computer, or print a summary for your chartered accountant.</div></li>
+    </ol>
 
-    <h2>Credits</h2>
+    <div class="info-grid">
+      <details class="help card" open>
+        <summary>Is my data safe?</summary>
+        <p>Yes. This site has no server. Files you pick, such as an ITR JSON or a Form 16, are read by your own browser and forgotten when you close the tab. You can also download this project and open <code>index.html</code> offline.</p>
+      </details>
+      <details class="help card" open>
+        <summary>Where do the rules come from?</summary>
+        <p>From the Income-tax Act, CBDT notifications, circulars and official FAQs. Each rule on the tool pages links to its source, with the question or rule number. Links not yet checked by a maintainer show an "unverified" badge.</p>
+      </details>
+    </div>
+
+    <h2 class="section-title">Credits</h2>
     <p>Inspired by the long-running free Excel <a href="http://taxcalc.ynithya.com/" target="_blank" rel="noopener noreferrer">Income Tax Calculator by Nithyanand Yeswanth</a>. This project is an independent reimplementation in HTML and is not affiliated with that work.</p>
   </main>
   <footer class="site-footer">Open source under the MIT License. Estimates only, not tax advice.</footer>
   <script src="data/sources.js"></script>
   <script src="assets/js/common.js"></script>
+  <script>
+    (function () {
+      function daysLeft(iso) {
+        var end = new Date(iso + "T23:59:59+05:30");
+        return Math.max(0, Math.ceil((end - new Date()) / 86400000));
+      }
+      var f = daysLeft("2026-12-31"), r = daysLeft("2027-03-31");
+      document.getElementById("d-fastds").textContent = f;
+      if (f === 0) document.getElementById("d-fastds-chip").textContent = "window closed";
+      document.getElementById("d-revised").textContent = r;
+    })();
+  </script>
 </body>
 </html>
