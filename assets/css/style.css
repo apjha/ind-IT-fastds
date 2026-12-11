@@ -1,0 +1,85 @@
+:root {
+  --bg: #fbfaf7;
+  --fg: #1f2328;
+  --muted: #5b6370;
+  --line: #e3e0d8;
+  --card: #ffffff;
+  --accent: #0b6e4f;
+  --warn-bg: #fff6e0;
+  --warn-line: #e8c46a;
+  --radius: 10px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171a;
+    --fg: #e8e6e1;
+    --muted: #a0a6ae;
+    --line: #2c3036;
+    --card: #1c1f23;
+    --accent: #4fc79c;
+    --warn-bg: #2d2614;
+    --warn-line: #7a6326;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); }
+main { max-width: 880px; margin: 0 auto; padding: 24px 20px 64px; }
+a { color: var(--accent); }
+h1 { font-size: 1.8rem; margin: 0.4em 0; }
+h2 { font-size: 1.25rem; margin-top: 2em; }
+.muted { color: var(--muted); }
+
+.site-header, .site-footer {
+  border-bottom: 1px solid var(--line);
+  padding: 12px 20px;
+  font-size: 0.95rem;
+}
+.site-footer { border-top: 1px solid var(--line); border-bottom: 0; color: var(--muted); }
+.site-header nav a { margin-right: 16px; text-decoration: none; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  margin: 16px 0;
+}
+
+.notice {
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-line);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin: 16px 0;
+  font-size: 0.95rem;
+}
+
+/* "What is this?" help panel */
+details.help {
+  border-left: 3px solid var(--accent);
+  padding: 4px 12px;
+  margin: 8px 0 12px;
+}
+details.help summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+
+/* Source citations */
+.sources { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+.sources a { margin-right: 10px; }
+.badge-unverified {
+  display: inline-block;
+  font-size: 0.72rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--warn-line);
+  background: var(--warn-bg);
+  margin-left: 4px;
+}
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.tile { display: block; text-decoration: none; color: inherit; }
+.tile:hover { border-color: var(--accent); }
+.tile .status { font-size: 0.8rem; color: var(--muted); }
