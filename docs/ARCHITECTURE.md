@@ -17,10 +17,16 @@
 | `assets/css/style.css` | Shared styles (light and dark) |
 | `assets/js/common.js` | `window.TaxUI`: source links, file reading, rupee formatting |
 | `data/sources.js` | `window.TAX_SOURCES`: registry of official sources |
+| `data/sources-tax.js` | Adds the calculator's sources to `window.TAX_SOURCES` |
+| `data/tax-2026-27.js` | `window.TAX_RULES_2026_27`: slabs, rebate, surcharge, deductions, capital gains, advance tax, with source ids |
+| `assets/js/tax-engine.js` | `window.TaxEngine`: pure tax computation (both regimes), capital gains classification and loss set-off, advance tax and interest |
+| `assets/js/form16-parse.js` | `window.Form16`: reads a Form 16 PDF in the browser (built-in `DecompressionStream`, no library) and finds amounts by label |
+| `calculator/app.js` | Calculator page wiring: 7-step wizard, live ledger, segmented choices |
+| `assets/css/theme-dusk.css`, `assets/js/wizard.js` | Shared Dusk theme and `window.Wizard` (stepper, step panels, segmented controls, sticky ledger / phone bottom sheet), used by both tool pages |
 | `data/fastds-2026.js` | `window.FASTDS_RULES`: FAST-DS limits, rates, dates, with source ids |
 | `assets/js/fastds-logic.js` | `window.FastDS`: pure FAST-DS logic (classification, totals, ITR JSON parsing) |
 | `fastds/app.js` | FAST-DS page wiring |
-| `tests/` | Logic tests and fake fixtures. Run `node tests/fastds-logic.test.js` |
+| `tests/` | Logic tests and fake fixtures. Run `node tests/fastds-logic.test.js`, `node tests/tax-engine.test.js`, `node tests/form16-parse.test.js` (Node 18+) |
 
 ## Citing a source in a page
 
@@ -47,5 +53,10 @@ Always name the Act next to a section number.
 
 1. Repository scaffold (this change)
 2. FAST-DS 2026 guide, eligibility checker and past-ITR (Schedule FA / FSI) checker
-3. FY 2026-27 income tax calculator with old vs new regime
-4. Form 16 pre-fill and advance tax planner
+3. FY 2026-27 income tax calculator with old vs new regime (done)
+4. Form 16 pre-fill and advance tax planner (done)
+5. Next: monthly salary grid, carried-forward losses, business income, relief under s. 157 (old 89)
+
+## Adding a new tax year
+
+Copy `data/tax-2026-27.js` to `data/tax-YYYY-YY.js`, change only what the Finance Act changed, cite the new sources, and add tests in `tests/tax-engine.test.js` with hand-worked examples.
