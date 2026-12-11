@@ -21,7 +21,8 @@
 | `data/tax-2026-27.js` | `window.TAX_RULES_2026_27`: slabs, rebate, surcharge, deductions, capital gains, advance tax, with source ids |
 | `assets/js/tax-engine.js` | `window.TaxEngine`: pure tax computation (both regimes), capital gains classification and loss set-off, advance tax and interest |
 | `assets/js/form16-parse.js` | `window.Form16`: reads a Form 16 PDF in the browser (built-in `DecompressionStream`, no library) and finds amounts by label |
-| `calculator/app.js` | Calculator page wiring |
+| `calculator/app.js` | Calculator page wiring: 7-step wizard, live ledger, segmented choices |
+| `assets/css/theme-dusk.css`, `assets/js/wizard.js` | Shared Dusk theme and `window.Wizard` (stepper, step panels, segmented controls, sticky ledger / phone bottom sheet), used by both tool pages |
 | `data/fastds-2026.js` | `window.FASTDS_RULES`: FAST-DS limits, rates, dates, with source ids |
 | `assets/js/fastds-logic.js` | `window.FastDS`: pure FAST-DS logic (classification, totals, ITR JSON parsing) |
 | `fastds/app.js` | FAST-DS page wiring |

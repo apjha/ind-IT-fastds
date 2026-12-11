@@ -44,6 +44,7 @@
     $("adv-filing").value = p.filing || "2027-07-31";
     $("adv-late").value = p.late || "";
     $("adv-senior").checked = !!p.senior;
+    document.querySelectorAll("select").forEach(function (sel) { if (sel._seg) window.Wizard.segmented.sync(sel); });
     refreshHints();
     recompute();
   }
@@ -144,7 +145,7 @@
     });
   }
 
-  var last = null;
+  var last = null, wizard = null;
   function recompute() {
     var input = collect();
 
@@ -206,11 +207,48 @@
         "<div><div class='muted'>" + (b.balance >= 0 ? "Still to pay (" + cmp.better + ")" : "Refund due (" + cmp.better + ")") + "</div><div class='v'>" + inr(Math.abs(b.balance)) + "</div></div>" +
         "</div>";
     }
-    $("sticky").innerHTML = n.grossTotalIncome ?
-      "New regime: <strong>" + inr(n.liability) + "</strong> · Old regime: <strong>" + inr(o.liability) + "</strong> · " + (cmp.better === "new" ? "New" : "Old") + " is cheaper by <strong>" + inr(cmp.saving) + "</strong> · <a href='#results'>details</a>" : "";
+    renderLedger(input, cmp);
+    $("lines-new").closest(".compare").className = "compare" + ($("view-regime").value === "both" ? "" : " only-" + $("view-regime").value);
 
     renderAdvance(input, cmp);
+    if (wizard) wizard.refresh();
     last = { input: input, cmp: cmp };
+  }
+
+  // ---------- Live ledger (right column; bottom sheet on phones) ----------
+  function renderLedger(input, cmp) {
+    var choice = $("ledger-regime").value;
+    var which = choice === "auto" ? cmp.better : choice;
+    var r = which === "new" ? cmp.newRegime.summary : cmp.oldRegime.summary;
+    var n = cmp.newRegime.summary, o = cmp.oldRegime.summary;
+    function row(label, amount, cls, sub) {
+      return '<div class="ledger-row' + (cls ? " " + cls : "") + '"><div class="label"><div>' + label + "</div>" + (sub ? '<div class="muted">' + sub + "</div>" : "") +
+        '</div><div class="amount">' + (amount < 0 ? "− " : "") + inr(Math.abs(amount)) + "</div></div>";
+    }
+    var h = "";
+    h += row("Gross total income", r.grossTotalIncome);
+    if (r.deductions) h += row("Deductions", -r.deductions, "minus", which === "new" ? "Employer NPS only" : "Chapter VIII (old 80C-80U)");
+    h += row("Taxable income", r.totalIncome, "strong");
+    h += row("Tax before rebate", r.taxBeforeRebate);
+    if (r.rebate) h += row("Rebate (s. 156)", -r.rebate, "minus");
+    if (r.surcharge) h += row("Surcharge", r.surcharge);
+    if (r.cess) h += row("Cess 4%", r.cess);
+    if (r.tds || r.advancePaid) h += row("Already paid", -(r.tds + r.advancePaid), "minus", "TDS, TCS, advance tax");
+    $("led-rows").innerHTML = h;
+    $("led-hero").textContent = inr(r.liability);
+    $("led-total-label").textContent = "Tax for the year (" + which + ")";
+    var st = "";
+    if (!r.grossTotalIncome) st = '<span class="chip muted">Enter your income to start</span>';
+    else if (r.balance > 0) st = '<span class="chip attention">Still to pay ' + inr(r.balance) + "</span>";
+    else if (r.balance < 0) st = '<span class="chip good">Refund due ' + inr(-r.balance) + "</span>";
+    else st = '<span class="chip good">Fully paid</span>';
+    if (r.grossTotalIncome) st += ' <span class="chip accent">Effective rate ' + (r.effectiveRate * 100).toFixed(1) + "%</span>";
+    $("led-status").innerHTML = st;
+    $("led-new").innerHTML = "New regime<strong>" + inr(n.liability) + "</strong>";
+    $("led-old").innerHTML = "Old regime<strong>" + inr(o.liability) + "</strong>";
+    $("led-new").className = n.grossTotalIncome && cmp.better === "new" && cmp.saving >= 10 ? "win" : "";
+    $("led-old").className = n.grossTotalIncome && cmp.better === "old" && cmp.saving >= 10 ? "win" : "";
+    $("ledger-toggle-text").textContent = r.grossTotalIncome ? "Tax " + inr(r.liability) + " · " + (cmp.better === "new" ? "New" : "Old") + " cheaper by " + inr(cmp.saving) : "Your tax summary";
   }
 
   function fmtDate(iso) { var d = new Date(iso); return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); }
@@ -315,7 +353,9 @@
     el.value = Math.round((Number(el.value) || 0) + total);
     refreshHints(); recompute();
   });
-  $("load-example").addEventListener("click", function () { apply(JSON.parse(JSON.stringify(EXAMPLE))); location.hash = "#results"; });
+  document.querySelectorAll(".load-example").forEach(function (b) {
+    b.addEventListener("click", function () { apply(JSON.parse(JSON.stringify(EXAMPLE))); wizard.go("step-results"); });
+  });
   $("f16-file").addEventListener("change", function (e) {
     var file = e.target.files[0];
     if (!file) return;
@@ -367,6 +407,28 @@
   });
 
   $("adv-asof").value = todayIso();
+
+  // Segmented controls for short choices.
+  document.querySelectorAll('[data-k="profile.age"], [data-k="profile.resident"], [data-k="profile.metro"], [data-k="profile.govtEmployee"], #adv-regime, #ledger-regime, #view-regime')
+    .forEach(function (sel) { window.Wizard.segmented(sel); });
+
+  // Wizard: one step at a time. Panels are only hidden, so nothing is lost when moving around.
+  function stepStatus(id) {
+    if (id === "step-results" || id === "step-advance") return "";
+    var any = Array.prototype.some.call($(id).querySelectorAll("input"), function (el) {
+      if (el.type === "checkbox") return el.checked;
+      if (el.type === "file" || el.type === "radio" || el.type === "date") return false;
+      return el.value !== "" && el.value !== "0";
+    });
+    return any ? "done" : "";
+  }
+  wizard = window.Wizard.init($("stepper"), document.querySelectorAll(".step-panel"), { status: stepStatus });
+
+  $("ledger-toggle").addEventListener("click", function () {
+    var open = $("ledger").classList.toggle("open");
+    $("ledger-toggle").setAttribute("aria-expanded", open ? "true" : "false");
+  });
+
   refreshHints();
   recompute();
 })();

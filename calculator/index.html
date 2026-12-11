@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Income tax calculator FY 2026-27 | IT + FAST-DS Helper</title>
   <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/theme-dusk.css">
   <link rel="stylesheet" href="calculator.css">
 </head>
-<body>
+<body class="tool">
   <header class="site-header">
     <nav><a href="../index.html"><strong>IT + FAST-DS Helper</strong></a><a href="../fastds/index.html">FAST-DS 2026</a><a href="../calculator/index.html">Tax calculator</a></nav>
   </header>
-  <main>
+  <main class="wizard-page">
     <h1>Income tax calculator, FY 2026-27</h1>
     <p class="muted">For resident individuals with salary, house property, interest, dividends and capital gains (including RSUs and ESPP). Compares the new and old regimes side by side, plans your advance tax, and can pre-fill from a Form 16. Everything stays in your browser.</p>
 
@@ -24,28 +25,16 @@
       <p data-sources="ita2025-portal ita2025-section-map finance-bill-2026"></p>
     </details>
 
-    <nav class="toc card">
-      <strong>Steps</strong>
-      <ol>
-        <li><a href="#prefill">Pre-fill from Form 16 (optional)</a></li>
-        <li><a href="#about">About you</a></li>
-        <li><a href="#salary">Salary, RSUs and ESPP</a></li>
-        <li><a href="#exempt">Exempt allowances</a></li>
-        <li><a href="#house">House property</a></li>
-        <li><a href="#other">Interest, dividends, other income</a></li>
-        <li><a href="#gains">Capital gains (shares, RSUs, property)</a></li>
-        <li><a href="#deductions">Deductions</a></li>
-        <li><a href="#paid">Tax already paid</a></li>
-        <li><a href="#results">Result: new vs old regime</a></li>
-        <li><a href="#advance">Advance tax planner</a></li>
-        <li><a href="#save">Save or load your inputs</a></li>
-      </ol>
-      <p class="hint">Fill in yearly amounts in rupees. Leave anything that does not apply empty. The result updates as you type. <button type="button" id="load-example">Try a made-up example</button></p>
-    </nav>
+    <div class="wizard-layout">
+    <div class="wizard-main">
+    <nav class="stepper" id="stepper" aria-label="Steps"></nav>
 
+
+    <div class="step-panel" id="step-start" data-step-title="Start">
+    <header><h2>Start</h2><p>Optionally pre-fill from your Form 16, then tell us a little about you. Fill in yearly amounts in rupees and leave anything that does not apply empty. <button type="button" class="load-example">Try a made-up example</button></p></header>
     <!-- 0. Form 16 -->
     <section id="prefill">
-      <h2>1. Pre-fill from Form 16 (optional)</h2>
+      <h3>Pre-fill from Form 16 (optional)</h3>
       <div class="card">
         <p>Pick your Form 16 PDF. Your browser reads it on this device; it is not uploaded anywhere. We pick out salary, perquisites, exemptions, deductions and TDS, show you what we found, and you choose whether to apply it.</p>
         <label class="file-btn">Choose Form 16 PDF<input type="file" id="f16-file" accept="application/pdf,.pdf"></label>
@@ -68,33 +57,34 @@
 
     <!-- 1. About you -->
     <section id="about">
-      <h2>2. About you</h2>
+      <h3>About you</h3>
       <div class="card">
         <div class="fields">
           <label>Your age on 31 March 2027
-            <select data-k="profile.age">
+            <select data-k="profile.age" aria-label="Your age">
               <option value="below60">Below 60</option>
-              <option value="senior">60 to 79 (senior citizen)</option>
-              <option value="superSenior">80 or above (super senior)</option>
+              <option value="senior">60 to 79</option>
+              <option value="superSenior">80+</option>
             </select>
           </label>
           <label>Residential status
-            <select data-k="profile.resident" data-type="bool">
-              <option value="true">Resident in India</option>
+            <select data-k="profile.resident" data-type="bool" aria-label="Residential status">
+              <option value="true">Resident</option>
               <option value="false">Non-resident</option>
             </select>
             <small>Rebate and some benefits are for residents only.</small>
           </label>
           <label>City where you rent (for HRA)
-            <select data-k="profile.metro" data-type="bool">
+            <small>Big-8: Mumbai, Delhi, Kolkata, Chennai, Bengaluru, Hyderabad, Pune, Ahmedabad.</small>
+            <select data-k="profile.metro" data-type="bool" aria-label="City where you rent">
               <option value="false">Other city (40%)</option>
-              <option value="true">Mumbai, Delhi, Kolkata, Chennai, Bengaluru, Hyderabad, Pune or Ahmedabad (50%)</option>
+              <option value="true">Big-8 city (50%)</option>
             </select>
           </label>
           <label>Employer type
-            <select data-k="profile.govtEmployee" data-type="bool">
-              <option value="false">Private sector</option>
-              <option value="true">Central or state government</option>
+            <select data-k="profile.govtEmployee" data-type="bool" aria-label="Employer type">
+              <option value="false">Private</option>
+              <option value="true">Government</option>
             </select>
             <small>Changes the employer NPS limit in the old regime.</small>
           </label>
@@ -108,15 +98,19 @@
       </div>
     </section>
 
+    </div>
+
+    <div class="step-panel" id="step-salary" data-step-title="Salary">
+    <header><h2>Salary</h2><p>Your pay, RSUs/ESPP and the allowances that are tax-free in the old regime.</p></header>
     <!-- 2. Salary -->
     <section id="salary">
-      <h2>3. Salary, RSUs and ESPP</h2>
+      <h3>Salary, RSUs and ESPP</h3>
       <div class="card">
         <div class="fields">
           <label>Basic salary + dearness allowance (DA) <input type="number" min="0" data-k="salary.basicDA"><small>Used for HRA, NPS and PF limits.</small></label>
           <label>House rent allowance (HRA) received <input type="number" min="0" data-k="salary.hra"></label>
           <label>Children's education / hostel allowance received <input type="number" min="0" data-k="salary.childAllowances"></label>
-          <label>Other allowances (special, LTA, etc.) <input type="number" min="0" data-k="salary.otherAllowances"><small>Everything else in your pay slip before deductions. Include LTA here; claim its exempt part in step 4.</small></label>
+          <label>Other allowances (special, LTA, etc.) <input type="number" min="0" data-k="salary.otherAllowances"><small>Everything else in your pay slip before deductions. Include LTA here; claim its exempt part under "Exempt allowances" below.</small></label>
           <label>Bonus, incentives, variable pay <input type="number" min="0" data-k="salary.bonus"></label>
           <label>Perquisites incl. RSU / ESPP <input type="number" min="0" data-k="salary.perquisites" id="perq-input"><small>Form 16 "section 17(2)". Use the helper below for RSUs/ESPP.</small></label>
           <label>Profits in lieu of salary <input type="number" min="0" data-k="salary.profitsInLieu"><small>For example, notice-period pay or a joining bonus clawback.</small></label>
@@ -136,7 +130,7 @@
         <details class="help">
           <summary>RSU / ESPP helper: work out the perquisite</summary>
           <p><strong>RSUs</strong> (restricted stock units) are taxed as salary when they <em>vest</em>: shares × market price on the vest date × the rupee exchange rate. <strong>ESPP</strong> shares are taxed on the <em>discount</em>: shares × (market price on purchase date − price you paid) × exchange rate. Your employer includes this in Form 16 and usually sells some shares or deducts extra TDS to cover the tax.</p>
-          <p>The value taxed here becomes your <strong>cost</strong> when you later sell the shares (step 7), so you are not taxed twice. Foreign shares also need reporting in <strong>Schedule FA</strong> of your return every year; see the <a href="../fastds/index.html">FAST-DS guide</a> if you missed that.</p>
+          <p>The value taxed here becomes your <strong>cost</strong> when you later sell the shares (Capital gains step), so you are not taxed twice. Foreign shares also need reporting in <strong>Schedule FA</strong> of your return every year; see the <a href="../fastds/index.html">FAST-DS guide</a> if you missed that.</p>
           <div class="table-wrap">
             <table class="pay" id="rsu-table">
               <thead><tr><th>Type</th><th>Shares</th><th>Market price per share (USD or other)</th><th>Price you paid per share</th><th>Exchange rate (₹ per unit)</th><th class="num">Perquisite ₹</th><th></th></tr></thead>
@@ -153,7 +147,7 @@
 
     <!-- 3. Exemptions -->
     <section id="exempt">
-      <h2>4. Exempt allowances</h2>
+      <h3>Exempt allowances</h3>
       <div class="card">
         <div class="fields">
           <label class="old-only">Rent you pay in a year <input type="number" min="0" data-k="salary.rentPaid"><small>For the HRA exemption.</small></label>
@@ -175,9 +169,13 @@
       </div>
     </section>
 
+    </div>
+
+    <div class="step-panel" id="step-other" data-step-title="Other income">
+    <header><h2>Other income</h2><p>Rent, home loan interest, bank interest, dividends and foreign income.</p></header>
     <!-- 4. House property -->
     <section id="house">
-      <h2>5. House property</h2>
+      <h3>House property</h3>
       <div class="card">
         <div class="fields">
           <label class="old-only">Home loan interest on the house you live in <input type="number" min="0" data-k="houseProperty.selfOccupiedInterest"><small>Up to ₹2 lakh.</small></label>
@@ -191,7 +189,7 @@
           <p>Rent you earn is taxed after deducting municipal tax, a flat 30% for repairs, and home loan interest. For the house you live in, the old regime lets you deduct home loan interest up to ₹2 lakh; the new regime does not.</p>
           <p>If the result is a <strong>loss</strong>, the old regime lets you set off up to ₹2 lakh against salary and carry the rest forward 8 years. The new regime does not allow set-off against other income.</p>
           <p><strong>Example:</strong> Rent ₹3 lakh, municipal tax ₹20,000, interest ₹2.5 lakh: ₹2.8 lakh − 30% (₹84,000) − ₹2.5 lakh = loss of ₹54,000.</p>
-          <p>Home loan <em>principal</em> goes in step 8 (s. 123, old 80C).</p>
+          <p>Home loan <em>principal</em> goes in the Deductions step (s. 123, old 80C).</p>
           <p data-sources="ita2025-deductions ita2025-s202"></p>
         </details>
       </div>
@@ -199,7 +197,7 @@
 
     <!-- 5. Other income -->
     <section id="other">
-      <h2>6. Interest, dividends and other income</h2>
+      <h3>Interest, dividends and other income</h3>
       <div class="card">
         <div class="fields">
           <label>Savings account interest <input type="number" min="0" data-k="otherSources.savingsInterest"></label>
@@ -212,7 +210,7 @@
         </div>
         <details class="help">
           <summary>What is this?</summary>
-          <p>These are added to your income and taxed at your slab rate. Banks deduct 10% TDS on interest above a limit, but your actual tax may be higher. Dividends are fully taxable. Foreign dividends are taxable in India too; if tax was already withheld abroad (often 25% in the US), you can claim a <strong>foreign tax credit</strong> in step 9, after filing <strong>Form 67</strong>.</p>
+          <p>These are added to your income and taxed at your slab rate. Banks deduct 10% TDS on interest above a limit, but your actual tax may be higher. Dividends are fully taxable. Foreign dividends are taxable in India too; if tax was already withheld abroad (often 25% in the US), you can claim a <strong>foreign tax credit</strong> in the Deductions and tax paid step, after filing <strong>Form 67</strong>.</p>
           <p>The old regime lets you deduct savings interest up to ₹10,000 (s. 153, old 80TTA), or up to ₹50,000 of all bank interest if you are 60 or older (old 80TTB). We apply this for you.</p>
           <p><strong>Example:</strong> ₹8,000 savings interest + ₹60,000 FD interest + ₹12,000 Indian dividends = ₹80,000 added to income.</p>
           <p data-sources="ita2025-deductions"></p>
@@ -220,9 +218,13 @@
       </div>
     </section>
 
+    </div>
+
+    <div class="step-panel" id="step-gains" data-step-title="Capital gains">
+    <header><h2>Capital gains</h2><p>Every sale of shares, RSUs, funds, property or crypto this year.</p></header>
     <!-- 6. Capital gains -->
     <section id="gains">
-      <h2>7. Capital gains: shares, RSUs, ESPP, funds, property</h2>
+      <h3>Capital gains: shares, RSUs, ESPP, funds, property</h3>
       <div class="card">
         <p>Add one row for each sale made between 1 April 2026 and 31 March 2027. We decide short or long term, the rate, and set off losses.</p>
         <div class="table-wrap">
@@ -255,11 +257,15 @@
       </div>
     </section>
 
+    </div>
+
+    <div class="step-panel" id="step-deductions" data-step-title="Deductions and tax paid">
+    <header><h2>Deductions and tax paid</h2><p>Investments and expenses that reduce tax, and tax already deducted.</p></header>
     <!-- 7. Deductions -->
     <section id="deductions">
-      <h2>8. Deductions</h2>
+      <h3>Deductions</h3>
       <div class="card">
-        <p class="hint">Most deductions count only in the <strong>old regime</strong>. Employer NPS (step 3) counts in both.</p>
+        <p class="hint">Most deductions count only in the <strong>old regime</strong>. Employer NPS (Salary step) counts in both.</p>
         <div class="fields">
           <label class="old-only">Your PF contribution (employee share) <input type="number" min="0" data-k="deductions.employeePf"></label>
           <label class="old-only">PPF, ELSS, life insurance, tuition fees, home-loan principal, SSY, 5-year FD <input type="number" min="0" data-k="deductions.s123Other"><small>s. 123 (old 80C). Total with PF capped at ₹1.5 lakh.</small></label>
@@ -292,7 +298,7 @@
 
     <!-- 8. Taxes paid -->
     <section id="paid">
-      <h2>9. Tax already paid</h2>
+      <h3>Tax already paid</h3>
       <div class="card">
         <div class="fields">
           <label>TDS by employer (whole year, expected) <input type="number" min="0" data-k="taxesPaid.tdsSalary"><small>Form 16 Part A, or monthly TDS on payslip × 12.</small></label>
@@ -301,7 +307,7 @@
           <label>Foreign tax paid on foreign income (₹) <input type="number" min="0" data-k="taxesPaid.foreignTaxPaid"><small>For example US tax withheld on RSU dividends.</small></label>
           <label>Self-assessment tax paid <input type="number" min="0" data-k="taxesPaid.selfAssessment"></label>
         </div>
-        <p class="hint">Advance tax payments go in the planner (step 11) and count here automatically.</p>
+        <p class="hint">Advance tax payments go in the Advance tax step and count here automatically.</p>
         <details class="help">
           <summary>What is this?</summary>
           <p><strong>TDS</strong> (tax deducted at source) is tax your employer, bank or others deducted before paying you. <strong>TCS</strong> (tax collected at source) is collected when you, for example, send money abroad above ₹10 lakh under LRS. Both count as tax you have paid. Check them in Form 26AS / the Annual Information Statement (AIS) on the e-filing portal.</p>
@@ -310,13 +316,17 @@
       </div>
     </section>
 
+    </div>
+
+    <div class="step-panel" id="step-results" data-step-title="Result">
+    <header><h2>Result</h2><p>Your tax under both regimes, line by line.</p></header>
     <!-- 9. Results -->
     <section id="results">
-      <h2>10. Result: new regime vs old regime</h2>
       <div id="verdict" class="verdict-box" aria-live="polite"></div>
+      <div class="view-switch"><select id="view-regime" aria-label="Which regime to show"><option value="both">Side by side</option><option value="new">New regime</option><option value="old">Old regime</option></select></div>
       <div class="compare">
-        <div class="card" id="col-new"><h3>New regime (default, s. 202)</h3><div class="table-wrap"><table><tbody id="lines-new"></tbody></table></div></div>
-        <div class="card" id="col-old"><h3>Old regime</h3><div class="table-wrap"><table><tbody id="lines-old"></tbody></table></div></div>
+        <div class="card" id="col-new"><h4>New regime (default, s. 202)</h4><div class="table-wrap"><table><tbody id="lines-new"></tbody></table></div></div>
+        <div class="card" id="col-old"><h4>Old regime</h4><div class="table-wrap"><table><tbody id="lines-old"></tbody></table></div></div>
       </div>
       <details class="help">
         <summary>How do I choose a regime?</summary>
@@ -334,20 +344,23 @@
       </details>
     </section>
 
+    </div>
+
+    <div class="step-panel" id="step-advance" data-step-title="Advance tax">
+    <header><h2>Advance tax</h2><p>When to pay the tax that TDS does not cover, and the interest if you are late.</p></header>
     <!-- 10. Advance tax -->
     <section id="advance">
-      <h2>11. Advance tax planner</h2>
       <div class="card">
         <div class="fields">
           <label>Plan for
-            <select id="adv-regime"><option value="auto">The cheaper regime</option><option value="new">New regime</option><option value="old">Old regime</option></select>
+            <select id="adv-regime" aria-label="Regime to plan for"><option value="auto">Cheaper regime</option><option value="new">New</option><option value="old">Old</option></select>
           </label>
           <label>Date to plan from <input type="date" id="adv-asof"></label>
           <label>When you expect to file the return <input type="date" id="adv-filing" value="2027-07-31"></label>
           <label>Tax on capital gains or dividends that arose after a due date <input type="number" min="0" id="adv-late"><small>Interest is waived on this part if you pay it in the next instalment.</small></label>
           <label class="check"><input type="checkbox" id="adv-senior"> I am 60+ and have no business or professional income</label>
         </div>
-        <h3>Advance tax you have paid</h3>
+        <h4>Advance tax you have paid</h4>
         <div class="table-wrap">
           <table class="pay" id="adv-pay"><thead><tr><th>Date paid</th><th>Amount ₹</th><th></th></tr></thead><tbody></tbody></table>
         </div>
@@ -367,29 +380,45 @@
       </div>
     </section>
 
-    <!-- 11. Save -->
-    <section id="save">
-      <h2>12. Save or load your inputs</h2>
-      <div class="card">
-        <p>Nothing is saved automatically. Download your inputs as a small file to continue later, then load it here.</p>
-        <button type="button" id="save-json">Download my inputs</button>
-        <label class="file-btn">Load inputs file<input type="file" id="load-json" accept="application/json,.json"></label>
-        <button type="button" id="print">Print / save as PDF</button>
-        <button type="button" id="clear-all">Clear everything</button>
-        <p class="hint">The file stays on your device. Keep it private: it holds your salary details.</p>
+    </div>
+
+    </div><!-- /wizard-main -->
+
+    <aside class="ledger" id="ledger" aria-label="Live tax summary">
+      <button type="button" class="ledger-toggle" id="ledger-toggle" aria-expanded="false" aria-controls="ledger-body"><span id="ledger-toggle-text">Your tax</span><span aria-hidden="true">▴</span></button>
+      <div class="ledger-body" id="ledger-body">
+        <h2>Your tax, FY 2026-27</h2>
+        <p class="sub">Updates as you type. Tax year 2026-27, Income-tax Act, 2025.</p>
+        <div class="ledger-switch">
+          <select id="ledger-regime" aria-label="Regime shown in the summary"><option value="auto">Cheaper</option><option value="new">New</option><option value="old">Old</option></select>
+        </div>
+        <div id="led-rows" aria-live="polite"></div>
+        <div class="ledger-total"><span id="led-total-label">Tax for the year</span><span class="amount" id="led-hero">₹0</span></div>
+        <div id="led-status"></div>
+        <div class="ledger-vs"><div id="led-new"></div><div id="led-old"></div></div>
+        <div class="ledger-actions">
+          <button type="button" class="load-example">Try a made-up example</button>
+          <button type="button" id="save-json">Download inputs</button>
+          <label class="file-btn">Load inputs<input type="file" id="load-json" accept="application/json,.json"></label>
+          <button type="button" id="print">Print</button>
+          <button type="button" id="clear-all">Clear</button>
+          <p class="muted">Nothing is saved or sent anywhere. A downloaded inputs file stays on your device; keep it private.</p>
+        </div>
       </div>
-    </section>
+    </aside>
+    </div><!-- /wizard-layout -->
+
 
     <h2>Credits and limits</h2>
     <p>Inspired by the free Excel <a href="http://taxcalc.ynithya.com/" target="_blank" rel="noopener noreferrer">Income Tax Calculator by Nithyanand Yeswanth</a>; this page is an independent reimplementation and is not affiliated with it.</p>
     <p class="hint">Not covered yet: business or professional income, presumptive taxation, agricultural income, carried-forward losses from earlier years, relief for salary arrears (s. 157, old 89), the 12% surcharge on share buybacks, and non-resident special rates. Ask a chartered accountant if these apply.</p>
   </main>
-  <div class="sticky-summary" id="sticky"></div>
-  <footer class="site-footer">Open source under the MIT License. Estimates only, not tax advice.</footer>
+    <footer class="site-footer">Open source under the MIT License. Estimates only, not tax advice.</footer>
   <script src="../data/sources.js"></script>
   <script src="../data/sources-tax.js"></script>
   <script src="../data/tax-2026-27.js"></script>
   <script src="../assets/js/common.js"></script>
+  <script src="../assets/js/wizard.js"></script>
   <script src="../assets/js/tax-engine.js"></script>
   <script src="../assets/js/form16-parse.js"></script>
   <script src="app.js"></script>
