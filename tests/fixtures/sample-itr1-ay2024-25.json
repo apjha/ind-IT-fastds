@@ -1,0 +1,9 @@
+{
+  "ITR": {
+    "ITR1": {
+      "Form_ITR1": { "FormName": "ITR-1", "AssessmentYear": "2024" },
+      "PersonalInfo": { "AssesseeName": { "FirstName": "SAMPLE", "SurNameOrOrgName": "TAXPAYER" }, "PAN": "ABCDE1234F" },
+      "FilingStatus": { "ReturnFileSec": 11, "ResidentialStatus": "RES" }
+    }
+  }
+}

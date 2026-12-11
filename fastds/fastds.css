@@ -45,3 +45,23 @@ details.asset-guide summary { cursor: pointer; font-weight: 600; }
 ol.steps li { margin-bottom: 8px; }
 dl dt { font-weight: 600; margin-top: 10px; }
 dl dd { margin-left: 0; color: var(--muted); }
+
+.situations { display: grid; gap: 10px; }
+details.situation { margin: 0; }
+details.situation summary { cursor: pointer; }
+input[type="date"] { font: inherit; padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+table.lots { min-width: 960px; }
+table.lots input, table.lots select { width: 100%; min-width: 90px; }
+table.lots td { padding: 4px 6px; }
+table.lots .lot-value { font-weight: 600; white-space: nowrap; }
+table.coverage { margin: 6px 0; }
+table.coverage td, table.coverage th { font-size: 0.85rem; white-space: nowrap; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+button.secondary { border-style: dashed; }
+
+@media print {
+  .site-header, .toc, button, .file-btn, #start, #by-asset, #glossary, #after, #alternatives, details.help, .deadline { display: none !important; }
+  body { font-size: 11pt; }
+  .card { break-inside: avoid; }
+  a { color: inherit; }
+}

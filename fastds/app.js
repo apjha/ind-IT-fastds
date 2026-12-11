@@ -2,7 +2,8 @@
 (function () {
   "use strict";
   var F = window.FastDS, UI = window.TaxUI, R = window.FASTDS_RULES;
-  var state = { assets: [], incomes: [] };
+  var state = { assets: [], incomes: [], lots: [] };
+  var YEARS = (function () { var o = {}; for (var y = 2026; y >= 2010; y--) o[String(y)] = String(y); return o; })();
   var filings = [];
   var nextId = 1;
 
@@ -86,7 +87,9 @@
         field("Description (e.g. broker or bank name)", input("text", a.description, function (v) { a.description = v; updateLater(); })),
         field("Value on 31 Mar 2026 (₹)", input("number", a.valueInr, function (v) { a.valueInr = v; updateLater(); }, { min: "0", step: "any" })),
         field("Bought with money that was…", select(F.FUNDING, a.funding, function (v) { a.funding = v; update(); }, "Choose")),
-        field("Shown in Schedule FA of past returns?", select(F.FA_STATUS, a.inScheduleFA, function (v) { a.inScheduleFA = v; update(); }, "Choose"))
+        field("Shown in Schedule FA of past returns?", select(F.FA_STATUS, a.inScheduleFA, function (v) { a.inScheduleFA = v; update(); }, "Choose")),
+        field("Year first acquired", select(YEARS, a.acquiredYear ? String(a.acquiredYear) : "", function (v) { a.acquiredYear = v ? Number(v) : ""; update(); }, "Choose")),
+        field("Year fully sold or closed (if any)", select(YEARS, a.soldYear ? String(a.soldYear) : "", function (v) { a.soldYear = v ? Number(v) : ""; update(); }, "Still held"))
       ]);
       box.appendChild(grid);
       if (a.type && a.funding && a.inScheduleFA) box.appendChild(verdictNode(F.classifyAsset(a)));
@@ -138,28 +141,80 @@
     if (s.smallBankAccountsHint) {
       box.appendChild(el("p", { text: "Your only Category B items are bank accounts totalling ₹20 lakh or less. If the money came from disclosed income, you may not need the scheme (Supplementary FAQ Q67). Check with a CA." }));
     }
+    if (s.countB > 0 && s.eligibleB) box.appendChild(el("p", { text: "The ₹1 lakh Category B fee is paid once and covers all " + s.countB + " asset(s) and all years. Their total value only has to stay within ₹5 crore." }));
     if (s.totalA === 0 && s.countB === 0) box.appendChild(el("p", { className: "ok", text: "Nothing to declare on these entries." }));
-    box.appendChild(el("p", { className: "muted", text: "Without-the-scheme figures are upper limits under the Black Money Act (30% tax plus 90% penalty for untaxed items; up to ₹10 lakh per unreported asset, per year). Actual outcomes depend on the facts." }));
-    var src = el("p", { "data-sources": "fastds-faq-supplementary fastds-faq-cbdt" });
+    box.appendChild(el("p", { className: "muted", text: "Without-the-scheme figures are upper limits under the Black Money Act (30% tax plus 90% penalty for untaxed items; ₹10 lakh penalty for each unreported asset, as listed in Supplementary FAQ Q66). Actual outcomes depend on the facts." }));
+    var src = el("p", { "data-sources": "fastds-faq-cbdt:Q17,Q19 fastds-faq-supplementary:Q66,Q67,Q82,Q83" });
     box.appendChild(src);
     UI.renderSources(box);
   }
 
   var timer = null;
-  function updateLater() { clearTimeout(timer); timer = setTimeout(function () { renderSummary(); renderMatches(); }, 250); }
-  function update() { renderAssets(); renderIncomes(); renderSummary(); renderMatches(); }
+  function updateLater() { clearTimeout(timer); timer = setTimeout(function () { renderSummary(); renderMatches(); renderDocs(); }, 250); }
+  function update() { renderAssets(); renderIncomes(); renderSummary(); renderMatches(); renderDocs(); }
 
-  // ---------- Share value helper ----------
-  function renderShareHelper() {
-    var r = F.valueQuotedShares({ qty: $("sv-qty").value, high: $("sv-high").value, low: $("sv-low").value, costInr: $("sv-cost").value });
-    $("sv-out").textContent = r.marketInr || r.costInr
-      ? "Market value " + UI.inr(r.marketInr) + ", cost " + UI.inr(r.costInr) + ". Declared value is the higher: " + UI.inr(r.valueInr) + "."
-      : "";
+  // ---------- RSU / ESPP calculator ----------
+  var LOT_STATUS = { held: "Still held", soldAfter: "Held, sold after 31 Mar 2026", soldBefore: "Sold before 31 Mar 2026" };
+  function lotPrice() { return { high: $("rc-high").value, low: $("rc-low").value, usdInr: $("rc-rate").value }; }
+
+  function renderLots() {
+    var body = $("rc-lots");
+    body.textContent = "";
+    var res = F.valueLots(state.lots, lotPrice());
+    state.lots.forEach(function (l, idx) {
+      var r = res.lots[idx];
+      var sold = l.status === "soldBefore";
+      var tr = el("tr", {}, [
+        el("td", {}, [input("date", l.acquired, function (v) { l.acquired = v; renderLotTotals(); }, { "aria-label": "Date acquired" })]),
+        el("td", {}, [input("number", l.qty, function (v) { l.qty = v; renderLotTotals(); }, { min: "0", step: "any", "aria-label": "Shares" })]),
+        el("td", {}, [input("number", l.costInr, function (v) { l.costInr = v; renderLotTotals(); }, { min: "0", step: "any", "aria-label": "Your cost in rupees" })]),
+        el("td", {}, [select(LOT_STATUS, l.status, function (v) { l.status = v; renderLots(); })]),
+        el("td", {}, [sold ? input("date", l.sold, function (v) { l.sold = v; renderLotTotals(); }, { "aria-label": "Date sold" }) : el("span", { className: "muted", text: "—" })]),
+        el("td", {}, [sold ? input("number", l.salePerShareUsd, function (v) { l.salePerShareUsd = v; renderLotTotals(); }, { min: "0", step: "any", "aria-label": "Sale price per share in USD" }) : el("span", { className: "muted", text: "—" })]),
+        el("td", { className: "lot-value", "data-idx": String(idx), text: UI.inr(r.valueInr) }),
+        el("td", {}, [(function () { var b = el("button", { type: "button", className: "remove", text: "Remove" }); b.addEventListener("click", function () { state.lots.splice(idx, 1); renderLots(); }); return b; })()])
+      ]);
+      body.appendChild(tr);
+    });
+    renderLotTotals();
+  }
+
+  function renderLotTotals() {
+    var res = F.valueLots(state.lots, lotPrice());
+    document.querySelectorAll(".lot-value").forEach(function (td) {
+      var r = res.lots[Number(td.getAttribute("data-idx"))];
+      if (r) { td.textContent = UI.inr(r.valueInr); td.title = r.usedCost ? "Your cost is higher, so cost is used" : "Uses the " + r.basis; }
+    });
+    var out = $("rc-out");
+    out.textContent = "";
+    if (state.lots.length === 0) { out.appendChild(el("p", { className: "muted", text: "Add a lot to start. One row per vest or purchase." })); $("rc-to-asset").disabled = true; return; }
+    $("rc-to-asset").disabled = false;
+    out.appendChild(el("p", {}, [el("strong", { text: "Total value to declare: " + UI.inr(res.totalInr) }),
+      " · " + res.heldQty + " share(s) held on 31 Mar 2026, " + res.soldQty + " sold before it" + (res.earliestYear ? " · first acquired in " + res.earliestYear : "")]));
+    if (res.missingPrice) out.appendChild(el("p", { className: "bad", text: "Enter the high and low price on 31 Mar 2026; until then, held lots are valued at cost." }));
+    if (res.earliestYear) {
+      var lastHeld = res.heldQty > 0 ? null : res.latestSoldYear;
+      var yrs = F.requiredFaYears(res.earliestYear, lastHeld).map(function (y) { return "AY " + y.assessmentYear; });
+      if (yrs.length) out.appendChild(el("p", { text: "If you were resident, these shares should appear in Schedule FA (Table A3) of your returns for " + yrs.join(", ") + ". Check them in the past-return section below." }));
+    }
+  }
+
+  function lotsToAsset() {
+    var res = F.valueLots(state.lots, lotPrice());
+    var name = $("rc-name").value || "";
+    var type = $("rc-type").value;
+    state.assets.push({
+      id: nextId++, type: type, description: name ? name + " (" + (type === "espp" ? "ESPP" : type === "rsu" ? "RSU" : "shares") + ")" : "",
+      valueInr: Math.round(res.totalInr), funding: type === "shares" ? "" : "taxed", inScheduleFA: "",
+      acquiredYear: res.earliestYear || "", soldYear: res.heldQty > 0 ? "" : (res.latestSoldYear || "")
+    });
+    update();
+    location.hash = "#checker";
   }
 
   // ---------- Save / load ----------
   function saveJson() {
-    var blob = new Blob([JSON.stringify({ version: 1, savedAt: new Date().toISOString(), assets: state.assets, incomes: state.incomes }, null, 2)], { type: "application/json" });
+    var blob = new Blob([JSON.stringify({ version: 1, savedAt: new Date().toISOString(), assets: state.assets, incomes: state.incomes, lots: state.lots }, null, 2)], { type: "application/json" });
     var a = el("a", { href: URL.createObjectURL(blob), download: "fastds-my-entries.json" });
     document.body.appendChild(a); a.click(); a.remove();
   }
@@ -168,7 +223,8 @@
       var d = JSON.parse(text);
       state.assets = Array.isArray(d.assets) ? d.assets : [];
       state.incomes = Array.isArray(d.incomes) ? d.incomes : [];
-      update();
+      state.lots = Array.isArray(d.lots) ? d.lots : [];
+      update(); renderLots();
     }).catch(function () { alertBox("That file could not be read as saved entries."); });
   }
   function alertBox(msg) { $("summary").prepend(el("p", { className: "bad", text: msg })); }
@@ -186,10 +242,15 @@
         card.appendChild(el("p", { className: "bad", text: f.name + ": " + f.error }));
         out.appendChild(card); return;
       }
-      card.appendChild(el("h3", { text: "AY " + p.assessmentYear + " · " + p.form }));
-      card.appendChild(el("p", { className: "muted", text: "File: " + f.name + " · Residential status code: " + p.residentialStatus }));
-      if (!p.hasScheduleFA || p.faRowCount === 0) {
-        card.appendChild(el("p", { className: "bad", text: "No foreign assets were reported in Schedule FA this year." }));
+      card.appendChild(el("h3", { text: "AY " + p.assessmentYear + " · " + p.formLabel + (p.calendarYear ? " · Schedule FA covers calendar " + p.calendarYear : "") }));
+      card.appendChild(el("p", { className: "muted", text: "File: " + f.name + " · Status: " + p.residentialLabel + (p.returnType ? " · " + p.returnType : "") }));
+      if (!p.mustReportFA && p.residentialStatus !== "unknown") {
+        card.appendChild(el("p", { text: "You were not \"resident and ordinarily resident\" this year, so Schedule FA was not required." }));
+      }
+      if (p.formHasNoScheduleFA) {
+        card.appendChild(el("p", { className: "bad", text: p.formLabel + " has no Schedule FA. If you held any foreign asset in calendar " + (p.calendarYear || "that year") + " while resident, it was not reported, and ITR-2 or ITR-3 should have been used." }));
+      } else if (!p.hasScheduleFA || p.faRowCount === 0) {
+        card.appendChild(el("p", { className: p.mustReportFA ? "bad" : "muted", text: "No foreign assets were reported in Schedule FA this year." }));
       } else {
         card.appendChild(el("p", { className: "ok", text: p.faRowCount + " foreign asset entr" + (p.faRowCount === 1 ? "y" : "ies") + " found in Schedule FA." }));
         p.faSections.forEach(function (s) {
@@ -208,24 +269,69 @@
     renderMatches();
   }
 
+  var STATUS_TEXT = {
+    "found": ["ok", "Reported"],
+    "missing": ["bad", "Not found"],
+    "wrong-form": ["bad", "ITR-1/4, no Schedule FA"],
+    "not-resident": ["muted", "Not required (RNOR/NR)"],
+    "not-uploaded": ["muted", "Return not uploaded"]
+  };
+
   function renderMatches() {
     var out = $("itr-results");
     var old = $("itr-matches"); if (old) old.remove();
     var good = filings.filter(function (f) { return !f.error; }).map(function (f) { return f.parsed; });
     var named = state.assets.filter(function (a) { return a.description; });
     if (good.length === 0 || named.length === 0) return;
-    var card = el("div", { className: "card", id: "itr-matches" }, [el("h3", { text: "Your assets vs. past Schedule FA" })]);
-    var years = good.map(function (g) { return g.assessmentYear; });
-    F.matchAssetsToFilings(named, good).forEach(function (m) {
-      var foundYears = m.hits.map(function (h) { return h.assessmentYear; }).filter(function (y, i, arr) { return arr.indexOf(y) === i; });
-      var missing = years.filter(function (y) { return foundYears.indexOf(y) === -1; });
-      var line = el("p", {}, [el("strong", { text: m.asset.description + ": " })]);
-      if (foundYears.length) line.appendChild(el("span", { className: "ok", text: "possible match in AY " + foundYears.join(", ") + ". " }));
-      if (missing.length) line.appendChild(el("span", { className: "bad", text: "Not found in AY " + missing.join(", ") + "." }));
-      card.appendChild(line);
+    var card = el("div", { className: "card", id: "itr-matches" }, [el("h3", { text: "Your assets vs. past Schedule FA, year by year" })]);
+    F.coverage(named, good).forEach(function (c) {
+      card.appendChild(el("p", {}, [el("strong", { text: c.asset.description })]));
+      if (c.verdict === "no-year") {
+        card.appendChild(el("p", { className: "muted", text: "Choose \"Year first acquired\" for this asset in the checker to see which years it should appear in." }));
+        return;
+      }
+      var tbl = el("table", { className: "coverage" });
+      var head = el("tr", {}, [el("th", { text: "Return" })]);
+      var row = el("tr", {}, [el("th", { text: "Status" })]);
+      c.years.forEach(function (y) {
+        head.appendChild(el("th", { text: "AY " + y.assessmentYear, title: "Calendar year " + y.calendarYear }));
+        var st = STATUS_TEXT[y.status];
+        row.appendChild(el("td", { className: st[0], text: st[1] }));
+      });
+      tbl.appendChild(el("thead", {}, [head])); tbl.appendChild(el("tbody", {}, [row]));
+      card.appendChild(el("div", { className: "table-wrap" }, [tbl]));
+      var msg = c.verdict === "complete" ? ["ok", "Found in every year it was required. If it was bought with taxed money, there is nothing to declare for it."]
+        : c.verdict === "gaps" ? ["bad", "Missing in " + c.gaps + " year(s). Set \"Shown in Schedule FA\" to \"Only in some years\" or \"Never\"; this is usually Category B."]
+        : ["muted", "Upload the missing year(s) to finish the check."];
+      card.appendChild(el("p", { className: msg[0], text: msg[1] }));
     });
-    card.appendChild(el("p", { className: "muted", text: "Matching looks for words from your description in the names in Schedule FA, so check each result yourself. An asset is only fully reported if it appears in every year you held it while resident." }));
+    card.appendChild(el("p", { className: "muted", text: "Matching looks for words from your description in the names in Schedule FA, so check each result yourself. Returns for calendar 2026 (AY 2027-28) are not due yet; list the asset there too." }));
     out.appendChild(card);
+  }
+
+  // ---------- Documents ----------
+  function renderDocs() {
+    var box = $("docs-out");
+    box.textContent = "";
+    var typed = state.assets.filter(function (a) { return a.type; });
+    if (typed.length === 0) { box.appendChild(el("p", { className: "muted", text: "Add assets in the checker above to see the documents you need." })); return; }
+    var d = F.documentsFor(typed);
+    box.appendChild(el("h3", { text: "For every declaration" }));
+    var ul = el("ul"); d.common.forEach(function (x) { ul.appendChild(el("li", { text: x })); }); box.appendChild(ul);
+    d.byType.forEach(function (t) {
+      box.appendChild(el("h3", { text: t.label }));
+      var u = el("ul"); t.docs.forEach(function (x) { u.appendChild(el("li", { text: x })); }); box.appendChild(u);
+    });
+  }
+
+  // ---------- Sample data (fake) ----------
+  function loadSample() {
+    state.assets = [
+      { id: nextId++, type: "rsu", description: "Example Corp RSUs", valueInr: 2500000, funding: "taxed", inScheduleFA: "some", acquiredYear: 2023, soldYear: "" },
+      { id: nextId++, type: "bank", description: "Example Bank NA savings", valueInr: 400000, funding: "nonresident", inScheduleFA: "none", acquiredYear: 2021, soldYear: "" }
+    ];
+    state.incomes = [{ id: nextId++, type: "dividend", fy: "2024-25", amountInr: 20000, offeredToTax: false }];
+    update();
   }
 
   function loadItrs(files) {
@@ -245,7 +351,13 @@
     ["g-resident", "g-pmla", "g-bma"].forEach(function (id) { $(id).addEventListener("change", renderGate); });
     $("add-asset").addEventListener("click", function () { state.assets.push({ id: nextId++, type: "", description: "", valueInr: "", funding: "", inScheduleFA: "" }); update(); });
     $("add-income").addEventListener("click", function () { state.incomes.push({ id: nextId++, type: "", fy: "", amountInr: "", offeredToTax: false }); update(); });
-    ["sv-qty", "sv-high", "sv-low", "sv-cost"].forEach(function (id) { $(id).addEventListener("input", renderShareHelper); });
+    $("rc-rate").value = R.usdInrOnValuationDate;
+    ["rc-high", "rc-low", "rc-rate"].forEach(function (id) { $(id).addEventListener("input", renderLotTotals); });
+    $("rc-add").addEventListener("click", function () { state.lots.push({ acquired: "", qty: "", costInr: "", status: "held", sold: "", salePerShareUsd: "" }); renderLots(); });
+    $("rc-to-asset").addEventListener("click", lotsToAsset);
+    $("load-sample").addEventListener("click", loadSample);
+    $("print-summary").addEventListener("click", function () { window.print(); });
+    renderLots();
     $("save-json").addEventListener("click", saveJson);
     $("load-json").addEventListener("change", function (e) { if (e.target.files[0]) loadJson(e.target.files[0]); e.target.value = ""; });
     $("itr-files").addEventListener("change", function (e) { loadItrs(e.target.files); e.target.value = ""; });

@@ -82,4 +82,66 @@ t("Match assets to filings", function () {
   assert.ok(m[0].hits.every(function (h) { return h.assessmentYear === "2025-26"; }));
   assert.strictEqual(m[1].hits.length, 0);
 });
+function fx(name) { return F.parseItrJson(JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", name), "utf8"))); }
+t("Lots: held lot uses higher of cost and market; sold lot uses sale price", function () {
+  var r = F.valueLots([
+    { acquired: "2023-06-15", qty: 10, costInr: 50000, status: "held" },
+    { acquired: "2024-06-15", qty: 4, costInr: 30000, status: "soldBefore", sold: "2025-01-10", salePerShareUsd: 100 },
+    { acquired: "2025-06-15", qty: 2, costInr: 900000, status: "soldAfter" }
+  ], { high: 110, low: 90 });
+  assert.strictEqual(Math.round(r.lots[0].valueInr), Math.round(10 * 100 * 94.6543));
+  assert.strictEqual(r.lots[0].usedCost, false);
+  assert.strictEqual(r.lots[1].basis, "sale price");
+  assert.strictEqual(Math.round(r.lots[1].valueInr), Math.round(4 * 100 * 94.6543));
+  assert.strictEqual(r.lots[2].valueInr, 900000);
+  assert.strictEqual(r.earliestYear, 2023);
+  assert.strictEqual(r.latestSoldYear, 2025);
+  assert.strictEqual(r.heldQty, 12);
+  assert.strictEqual(r.soldQty, 4);
+});
+t("Lots: missing 31 Mar price is flagged", function () {
+  assert.strictEqual(F.valueLots([{ acquired: "2024-01-01", qty: 1, costInr: 1, status: "held" }], {}).missingPrice, true);
+});
+t("Calendar year to assessment year", function () {
+  assert.strictEqual(F.ayForCalendarYear(2024), "2025-26");
+  assert.strictEqual(F.ayForCalendarYear(2025), "2026-27");
+  assert.deepStrictEqual(F.requiredFaYears(2023).map(function (y) { return y.assessmentYear; }), ["2024-25", "2025-26", "2026-27"]);
+  assert.strictEqual(F.requiredFaYears(2023, 2024).length, 2);
+});
+t("Parse ITR-1: no Schedule FA possible, return type decoded", function () {
+  var p = fx("sample-itr1-ay2024-25.json");
+  assert.strictEqual(p.formLabel, "ITR-1");
+  assert.strictEqual(p.formHasNoScheduleFA, true);
+  assert.strictEqual(p.calendarYear, 2023);
+  assert.ok(/139\(1\)/.test(p.returnType));
+  assert.strictEqual(p.mustReportFA, true);
+});
+t("Parse ITR-3 with RNOR status", function () {
+  var p = fx("sample-itr3-ay2023-24-rnor.json");
+  assert.strictEqual(p.formLabel, "ITR-3");
+  assert.strictEqual(p.formHasNoScheduleFA, false);
+  assert.strictEqual(p.residentialStatus, "RNOR");
+  assert.strictEqual(p.mustReportFA, false);
+  assert.ok(/revised/.test(p.returnType));
+});
+t("Coverage grid flags each year", function () {
+  var files = [fx("sample-itr3-ay2023-24-rnor.json"), fx("sample-itr1-ay2024-25.json"), fx("sample-itr2-ay2025-26.json")];
+  var c = F.coverage([{ description: "Example Corp RSUs", acquiredYear: 2022 }, { description: "No year" }], files);
+  var st = c[0].years.map(function (y) { return y.assessmentYear + ":" + y.status; });
+  assert.deepStrictEqual(st, ["2023-24:not-resident", "2024-25:wrong-form", "2025-26:found", "2026-27:not-uploaded"]);
+  assert.strictEqual(c[0].gaps, 1);
+  assert.strictEqual(c[0].verdict, "gaps");
+  assert.strictEqual(c[1].verdict, "no-year");
+});
+t("Documents list is per asset type, without duplicates", function () {
+  var d = F.documentsFor([{ type: "rsu" }, { type: "rsu" }, { type: "bank" }, { type: "" }]);
+  assert.strictEqual(d.byType.length, 2);
+  assert.ok(d.byType[0].docs.join(" ").indexOf("Form 16") !== -1);
+});
+t("Matching respects the Schedule FA table for the asset type", function () {
+  var p1 = fx("sample-itr2-ay2025-26.json");
+  var m = F.matchAssetsToFilings([{ type: "bank", description: "Example Corp savings" }, { type: "rsu", description: "Example Corp RSUs" }], [p1]);
+  assert.ok(m[0].hits.every(function (h) { return /^A1/.test(h.section); }));
+  assert.ok(m[1].hits.length === 1 && /^A3/.test(m[1].hits[0].section));
+});
 console.log("\n" + n + " tests passed");

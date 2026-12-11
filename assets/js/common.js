@@ -14,16 +14,21 @@
   }
 
   /**
-   * Fill every element marked data-sources="id1 id2" with links to those sources.
+   * Fill every element marked data-sources="id1 id2:Q24,Q25" with links to those sources.
+   * Text after ":" is a pinpoint (question, rule or section) shown after the link.
    * Unverified sources get a visible badge so readers know to double-check.
    */
   function renderSources(root) {
     var nodes = (root || document).querySelectorAll("[data-sources]");
     nodes.forEach(function (node) {
-      var ids = node.getAttribute("data-sources").split(/\s+/).filter(Boolean);
+      var refs = node.getAttribute("data-sources").split(/\s+/).filter(Boolean);
       node.classList.add("sources");
       node.textContent = "Source: ";
-      ids.forEach(function (id) {
+      refs.forEach(function (ref, idx) {
+        var cut = ref.indexOf(":");
+        var id = cut === -1 ? ref : ref.slice(0, cut);
+        var pin = cut === -1 ? "" : ref.slice(cut + 1).replace(/_/g, " ").replace(/,/g, ", ");
+        if (idx > 0) node.appendChild(document.createTextNode(" · "));
         var s = sourceById(id);
         if (!s) {
           var missing = document.createElement("span");
@@ -36,8 +41,10 @@
         a.href = s.url;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
-        a.textContent = s.title;
+        a.textContent = s.short || s.title;
+        a.title = s.title + (s.checkedOn ? " (checked " + s.checkedOn + ")" : "");
         node.appendChild(a);
+        if (pin) node.appendChild(document.createTextNode(" " + pin));
         if (!s.verified) {
           var b = document.createElement("span");
           b.className = "badge-unverified";
