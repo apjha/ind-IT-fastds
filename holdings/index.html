@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Your share and mutual fund holdings | IT + FAST-DS Helper</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/theme-dusk.css">
+  <link rel="stylesheet" href="holdings.css">
+</head>
+<body class="tool">
+  <header class="site-header">
+    <nav><a href="../index.html"><strong>IT + FAST-DS Helper</strong></a><a href="../fastds/index.html">FAST-DS 2026</a><a href="../calculator/index.html">Tax calculator</a><a href="../holdings/index.html">Holdings</a></nav>
+  </header>
+  <main>
+    <h1>Your share and mutual fund holdings</h1>
+    <p class="muted">See everything you hold in your demat accounts and mutual fund folios in one place, read from the Consolidated Account Statement (CAS) that NSDL or CDSL emails you every month. Everything stays in your browser.</p>
+
+    <div class="notice"><strong>Not investment or tax advice.</strong> This page only reads and adds up your statement. Values are as printed in the statement on its date, not live prices. Links marked <span class="badge-unverified">unverified</span> have not yet been checked by a maintainer.</div>
+
+    <details class="help">
+      <summary>What is a CAS?</summary>
+      <p>A <strong>Consolidated Account Statement</strong> is one statement that lists the shares, ETFs, bonds and mutual fund units you hold across <em>all</em> your demat accounts (for example one with each of two brokers) and your mutual fund folios, linked by your PAN. One of the two depositories, <strong>NSDL</strong> or <strong>CDSL</strong>, emails it to you as a PDF.</p>
+      <p>It arrives every month in which you had a transaction, and otherwise every six months (for September and March) if you hold anything.</p>
+      <p><strong>Example:</strong> you bought shares through two brokers and invest in two mutual funds directly. In the November CAS you see two "CDSL Demat Account" sections, one per broker, and a "Mutual Fund Folios" section with both funds and what you paid for them.</p>
+      <p data-sources="sebi-investor-cas nsdl-know-your-cas sebi-cas-2024 cdsl-cas-faq"></p>
+    </details>
+
+    <section id="add">
+      <h2>1. Add your statement</h2>
+      <div class="card">
+        <p>Download the CAS PDF from the email, then pick it here. It is opened by your browser on this device and is not uploaded anywhere.</p>
+        <form id="cas-form" autocomplete="off" onsubmit="return false">
+          <label class="file-btn">Choose CAS PDF<input type="file" id="cas-file" accept="application/pdf,.pdf"></label>
+          <span id="cas-file-name" class="muted"></span>
+          <div id="pw-row" class="pw-row" hidden>
+            <label for="cas-password">This PDF has a password. Type it here:</label>
+            <input type="password" id="cas-password" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            <button type="button" id="cas-open">Open</button>
+            <p class="hint">The password is used once to open the file and then cleared. It is never saved, sent or shown. The CAS email tells you what the password is (it is usually built from your PAN).</p>
+          </div>
+        </form>
+        <div id="cas-status" class="status" aria-live="polite"></div>
+        <details>
+          <summary>PDF not readable? Paste its text instead</summary>
+          <p class="hint">Open the PDF in a viewer, select all (Ctrl/Cmd + A), copy and paste here. Results are less reliable than reading the PDF.</p>
+          <textarea id="cas-text" placeholder="Paste the CAS text here"></textarea>
+          <button type="button" id="cas-parse-text">Read pasted text</button>
+        </details>
+        <p>
+          <label class="file-btn">Open a holdings file (.json)<input type="file" id="json-file" accept="application/json,.json"></label>
+          <button type="button" id="load-example">Try a made-up example</button>
+        </p>
+        <details class="help">
+          <summary>What is a holdings file?</summary>
+          <p>After reading a statement you can <strong>download a holdings file</strong>: a small JSON file with the list below, without your name or PAN. Keep it somewhere private. Next time, open it here instead of the PDF, or open several (for example this month and last month, or a file prepared from your broker's own export) to see them together.</p>
+          <p>The format is described in <code>docs/HOLDINGS-FORMAT.md</code>, so other tools, including read-only broker connectors, can produce it.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="sources-loaded" hidden>
+      <h2>2. What was read</h2>
+      <div id="source-list"></div>
+      <div id="warnings"></div>
+    </section>
+
+    <section id="dashboard" hidden>
+      <h2>3. Your holdings</h2>
+      <div class="kpis" id="kpis"></div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3>By type</h3>
+          <div id="by-class" class="bars"></div>
+        </div>
+        <div class="card">
+          <h3>By account</h3>
+          <div id="by-account" class="bars"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>All holdings</h3>
+        <div class="filters">
+          <label>Type <select id="f-class"><option value="">All</option></select></label>
+          <label>Account <select id="f-account"><option value="">All</option></select></label>
+          <label>Search <input type="text" id="f-search" placeholder="Name or ISIN"></label>
+        </div>
+        <div class="table-wrap">
+          <table id="holdings-table">
+            <thead><tr>
+              <th data-sort="name">Holding</th><th data-sort="assetClass">Type</th><th data-sort="accountLabel">Account</th>
+              <th class="num" data-sort="units">Quantity</th><th class="num" data-sort="price">Price</th><th class="num" data-sort="value">Value</th>
+              <th class="num" data-sort="share">Share</th><th class="num" data-sort="cost">Cost</th><th class="num" data-sort="gain">Gain / loss</th>
+            </tr></thead>
+            <tbody></tbody>
+            <tfoot></tfoot>
+          </table>
+        </div>
+        <p class="hint">Click a column heading to sort. Cost and gain are shown only where the statement prints them, which is usually for mutual fund folios. For shares the CAS does not show what you paid; your broker's tax P&amp;L report does.</p>
+        <button type="button" id="download">Download holdings file</button>
+        <button type="button" id="clear" class="remove">Clear everything</button>
+      </div>
+
+      <details class="help">
+        <summary>How does this connect to tax?</summary>
+        <p><strong>FAST-DS 2026 and Schedule FA are about assets held outside India.</strong> Everything in a CAS is held in India (Indian depositories and Indian mutual funds), even an Indian fund that invests abroad. Shares you hold with a foreign broker, such as RSUs or ESPP shares of a foreign employer, are not in your CAS. For those, see the <a href="../fastds/index.html">FAST-DS guide</a>.</p>
+        <p><strong>Capital gains:</strong> you pay tax only when you sell or redeem. Listed shares and equity mutual funds held more than 12 months give long-term gains. The <a href="../calculator/index.html">tax calculator</a> has the rates and explains each one.</p>
+        <p data-sources="capital-gains-holding fastds-faq-cbdt"></p>
+      </details>
+
+      <details class="debug">
+        <summary>What the reader saw (for checking)</summary>
+        <p class="hint">The text lines the reader found in your statement, shown only on this screen. Useful if a holding is missing or wrong.</p>
+        <pre id="debug-lines"></pre>
+      </details>
+    </section>
+  </main>
+  <footer class="site-footer">Open source under the MIT License. Estimates only, not tax or investment advice. PDF reading by Mozilla PDF.js (Apache-2.0).</footer>
+  <script src="../data/sources.js"></script>
+  <script src="../data/sources-tax.js"></script>
+  <script src="../data/sources-holdings.js"></script>
+  <script src="../assets/js/common.js"></script>
+  <script src="../assets/vendor/pdfjs/pdf.min.js"></script>
+  <script src="../assets/vendor/pdfjs/pdf.worker.min.js"></script>
+  <script src="../assets/js/cas-parse.js"></script>
+  <script src="../assets/js/holdings.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
