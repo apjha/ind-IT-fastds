@@ -35,7 +35,7 @@ ignores `*.json` outside `tests/fixtures/` so they are not committed by accident
 
 ## Broker connectors
 
-If you use an assistant with a broker connector (for example a Zerodha Kite or Groww MCP server), use it
+If you use an assistant with a broker connector (an MCP server from your broker), use it
 **read-only**: ask it for holdings and write them out in this format. Do not let it place, modify or cancel orders.
 `source.kind` should be `broker` and `source.label` the broker's name, so the page shows it as a separate source
 next to your CAS. If the same demat account appears in both the CAS and a broker file, remove one of them on the
