@@ -21,12 +21,34 @@
 | `data/tax-2026-27.js` | `window.TAX_RULES_2026_27`: slabs, rebate, surcharge, deductions, capital gains, advance tax, with source ids |
 | `assets/js/tax-engine.js` | `window.TaxEngine`: pure tax computation (both regimes), capital gains classification and loss set-off, advance tax and interest |
 | `assets/js/form16-parse.js` | `window.Form16`: reads a Form 16 PDF in the browser (built-in `DecompressionStream`, no library) and finds amounts by label |
+| `holdings/` | Share and mutual fund holdings page: reads a CAS (NSDL or CDSL), shows totals by type and account |
+| `assets/js/cas-parse.js` | `window.CAS`: opens a CAS PDF (including password-protected) with PDF.js and reads holdings from the text lines |
+| `assets/js/holdings.js` | `window.Holdings`: holdings file format, validation and summaries (see `docs/HOLDINGS-FORMAT.md`) |
+| `assets/vendor/pdfjs/` | Mozilla PDF.js 3.11.174 legacy build, vendored unchanged (Apache-2.0). Only the holdings page loads it |
+| `data/sources-holdings.js` | Adds CAS sources (SEBI, NSDL, CDSL) to `window.TAX_SOURCES` |
 | `calculator/app.js` | Calculator page wiring: 7-step wizard, live ledger, segmented choices |
 | `assets/css/theme-dusk.css`, `assets/js/wizard.js` | Shared Dusk theme and `window.Wizard` (stepper, step panels, segmented controls, sticky ledger / phone bottom sheet), used by both tool pages |
 | `data/fastds-2026.js` | `window.FASTDS_RULES`: FAST-DS limits, rates, dates, with source ids |
 | `assets/js/fastds-logic.js` | `window.FastDS`: pure FAST-DS logic (classification, totals, ITR JSON parsing) |
 | `fastds/app.js` | FAST-DS page wiring |
-| `tests/` | Logic tests and fake fixtures. Run `node tests/fastds-logic.test.js`, `node tests/tax-engine.test.js`, `node tests/form16-parse.test.js` (Node 18+) |
+| `tests/` | Logic tests and fake fixtures. Run `node tests/fastds-logic.test.js`, `node tests/tax-engine.test.js`, `node tests/form16-parse.test.js`, `node tests/cas-parse.test.js` (Node 18+) |
+
+## Reading password-protected PDFs
+
+The CAS is encrypted with a password. Decrypting needs a real PDF engine, so the holdings page loads the vendored
+PDF.js. Two details keep it working from `file://`:
+
+- the 3.x **legacy** build is a classic script (4.x is ES modules only, which `file://` blocks);
+- `pdf.worker.min.js` is loaded with a normal `<script>` tag, so PDF.js runs its parser on the page instead of
+  fetching a Web Worker file.
+
+The password is typed into a `type="password"` field, passed once to `pdfjsLib.getDocument`, then the field is
+cleared. It is never stored, logged or put in a URL.
+
+Browser check before changing the PDF reader: make a fake CAS PDF from `tests/fixtures/sample-cas-nsdl.txt`, encrypt
+it (for example with Python `pypdf`, both `AES-256` and `RC4-128`), open `holdings/index.html` from disk, and confirm
+that a wrong password is refused, the right one shows six holdings that match the statement totals, and the page
+makes no network requests.
 
 ## Citing a source in a page
 
@@ -55,7 +77,8 @@ Always name the Act next to a section number.
 2. FAST-DS 2026 guide, eligibility checker and past-ITR (Schedule FA / FSI) checker
 3. FY 2026-27 income tax calculator with old vs new regime (done)
 4. Form 16 pre-fill and advance tax planner (done)
-5. Next: monthly salary grid, carried-forward losses, business income, relief under s. 157 (old 89)
+5. Share and mutual fund holdings from the CAS (done)
+6. Next: monthly salary grid, carried-forward losses, business income, relief under s. 157 (old 89)
 
 ## Adding a new tax year
 

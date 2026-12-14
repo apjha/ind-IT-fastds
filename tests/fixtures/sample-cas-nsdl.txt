@@ -1,0 +1,40 @@
+NSDL Consolidated Account Statement
+National Securities Depository Limited
+Statement for the period from 01-Nov-2026 to 30-Nov-2026
+SAMPLE TAXPAYER (PAN:ABCDE1234F)
+Consolidated Portfolio Valuation
+Equities (E) 60,000.00 42.86%
+Mutual Fund Folios (F) 80,000.00 57.14%
+SAMPLE BROKING LIMITED
+CDSL Demat Account DP ID:12345600 Client ID:12345678 3 48,000.00
+EXAMPLE INVEST PRIVATE LIMITED
+CDSL Demat Account DP ID:87654300 Client ID:87654321 1 12,000.00
+Mutual Fund Folios 2 Folios 2 80,000.00
+Portfolio Value Trend
+SAMPLE BROKING LIMITED
+CDSL Demat Account
+DP ID:12345600 Client ID:12345678
+Equities (E)
+ISIN       Security                 Face Value   No. of Shares  Market Price   Value
+INE000A01011 ALPHA INDUSTRIES        1.00         50             500.00         25,000.00
+             LIMITED
+INE000B01019 BETA POWER LTD 10.00 100 150.00 15,000.00
+Sub Total 40,000.00
+Mutual Funds (M)
+ISIN Security Units NAV Value
+INF000X01ZZ9 SAMPLE NIFTY ETF 80 100.00 8,000.00
+Sub Total 8,000.00
+EXAMPLE INVEST PRIVATE LIMITED
+CDSL Demat Account
+DP ID:87654300 Client ID:87654321
+Equities (E)
+ISIN Security Current Bal Safekeep Pledged Market Price Value
+INE000C01017 GAMMA BANK LTD 40 0.000 0.000 300.00 12,000.00
+Total 12,000.00
+Mutual Fund Folios (F)
+ISIN ISIN Description Folio No. No. of Units Average Cost Per Unit Total Cost Current NAV Current Value Unrealised Profit/(Loss) Annualised Return(%)
+INF000K01AB2 Example Flexi Cap Fund - Direct Growth 98764321 1,000.000 40.0000 40,000.00 50.0000 50,000.00 10,000.00 12.50
+INF000M01CD4 Sample Liquid Fund 55551111/22 10.000 3,100.0000 31,000.00 3,000.0000 30,000.00 (1,000.00) -3.10
+Total 80,000.00
+Summary of Transactions
+INE000A01011 ALPHA INDUSTRIES LIMITED Buy 10 500.00 5,000.00
