@@ -141,6 +141,10 @@
     if (s.smallBankAccountsHint) {
       box.appendChild(el("p", { text: "Your only Category B items are bank accounts totalling ₹20 lakh or less. If the money came from disclosed income, you may not need the scheme (Supplementary FAQ Q67). Check with a CA." }));
     }
+    if (s.smallMovableAssetsHint) {
+      box.appendChild(el("p", {}, ["Your Category B items total ₹20 lakh or less and include no property. You may not need to pay the ₹1 lakh fee, but CBDT has confirmed this only for bank accounts, so this estimate keeps the fee. Read ",
+        el("a", { href: "#twenty-lakh", text: "the ₹20 lakh question" }), " and get your CA's view in writing.", el("span", { className: "badge-unverified", text: "unverified" })]));
+    }
     if (s.countB > 0 && s.eligibleB) box.appendChild(el("p", { text: "The ₹1 lakh Category B fee is paid once and covers all " + s.countB + " asset(s) and all years. Their total value only has to stay within ₹5 crore." }));
     if (s.totalA === 0 && s.countB === 0) box.appendChild(el("p", { className: "ok", text: "Nothing to declare on these entries." }));
     box.appendChild(el("p", { className: "muted", text: "Without-the-scheme figures are upper limits under the Black Money Act (30% tax plus 90% penalty for untaxed items; ₹10 lakh penalty for each unreported asset, as listed in Supplementary FAQ Q66). Actual outcomes depend on the facts." }));
@@ -155,7 +159,27 @@
 
   // ---------- RSU / ESPP calculator ----------
   var LOT_STATUS = { held: "Still held", soldAfter: "Held, sold after 31 Mar 2026", soldBefore: "Sold before 31 Mar 2026" };
-  function lotPrice() { return { high: $("rc-high").value, low: $("rc-low").value, usdInr: $("rc-rate").value }; }
+  function currency() { return $("rc-currency").value || "USD"; }
+  function currencyName() { return currency() === "OTHER" ? "your currency" : currency(); }
+  function lotPrice() { return { high: $("rc-high").value, low: $("rc-low").value, currency: currency(), rate: $("rc-rate").value }; }
+
+  /** Switch the price currency. rate is optional: without it the published rate is filled in (blank for "Another currency"). */
+  function setCurrency(code, rate) {
+    var known = Object.prototype.hasOwnProperty.call(R.currencies, code);
+    var c = R.currencies[known ? code : "USD"];
+    $("rc-currency").value = known ? code : "USD";
+    $("rc-rate").value = rate || c.rate || "";
+    document.querySelectorAll(".rc-cur").forEach(function (n) { n.textContent = currencyName(); });
+    var note = $("rc-rate-note");
+    note.textContent = "";
+    note.appendChild(el("p", { className: "muted", text: c.rate
+      ? "Published rate: " + c.published + ", RBI reference rate of 30 March 2026." +
+        (currency() === "USD" ? "" : " CBDT's FAQ confirms the 30 March date only for US dollars; this page uses the same date for other currencies.") +
+        (currency() === "GBP" ? " London share prices are often quoted in pence: divide by 100 to get pounds." : "")
+      : "RBI publishes no reference rate for this currency. Enter the rupees for one unit: its value in US dollars, using the rate of that country's central bank, × ₹" + R.usdInrOnValuationDate + ". Ask your CA to confirm the rate." }));
+    note.appendChild(el("p", { "data-sources": c.rate ? c.source + " notification-114-2026:Rule_3(4)" : "notification-114-2026:Rule_3(5) fastds-faq-cbdt:Q35" }));
+    UI.renderSources(note);
+  }
 
   function renderLots() {
     var body = $("rc-lots");
@@ -170,7 +194,7 @@
         el("td", {}, [input("number", l.costInr, function (v) { l.costInr = v; renderLotTotals(); }, { min: "0", step: "any", "aria-label": "Your cost in rupees" })]),
         el("td", {}, [select(LOT_STATUS, l.status, function (v) { l.status = v; renderLots(); })]),
         el("td", {}, [sold ? input("date", l.sold, function (v) { l.sold = v; renderLotTotals(); }, { "aria-label": "Date sold" }) : el("span", { className: "muted", text: "—" })]),
-        el("td", {}, [sold ? input("number", l.salePerShareUsd, function (v) { l.salePerShareUsd = v; renderLotTotals(); }, { min: "0", step: "any", "aria-label": "Sale price per share in USD" }) : el("span", { className: "muted", text: "—" })]),
+        el("td", {}, [sold ? input("number", l.salePerShare !== undefined ? l.salePerShare : l.salePerShareUsd, function (v) { l.salePerShare = v; delete l.salePerShareUsd; renderLotTotals(); }, { min: "0", step: "any", "aria-label": "Sale price per share in " + currencyName() }) : el("span", { className: "muted", text: "—" })]),
         el("td", { className: "lot-value", "data-idx": String(idx), text: UI.inr(r.valueInr) }),
         el("td", {}, [(function () { var b = el("button", { type: "button", className: "remove", text: "Remove" }); b.addEventListener("click", function () { state.lots.splice(idx, 1); renderLots(); }); return b; })()])
       ]);
@@ -191,6 +215,7 @@
     $("rc-to-asset").disabled = false;
     out.appendChild(el("p", {}, [el("strong", { text: "Total value to declare: " + UI.inr(res.totalInr) }),
       " · " + res.heldQty + " share(s) held on 31 Mar 2026, " + res.soldQty + " sold before it" + (res.earliestYear ? " · first acquired in " + res.earliestYear : "")]));
+    if (res.missingRate) out.appendChild(el("p", { className: "bad", text: "Enter the rupee rate for your currency; until then, every lot is valued at cost." }));
     if (res.missingPrice) out.appendChild(el("p", { className: "bad", text: "Enter the high and low price on 31 Mar 2026; until then, held lots are valued at cost." }));
     if (res.earliestYear) {
       var lastHeld = res.heldQty > 0 ? null : res.latestSoldYear;
@@ -214,7 +239,10 @@
 
   // ---------- Save / load ----------
   function saveJson() {
-    var blob = new Blob([JSON.stringify({ version: 1, savedAt: new Date().toISOString(), assets: state.assets, incomes: state.incomes, lots: state.lots }, null, 2)], { type: "application/json" });
+    var blob = new Blob([JSON.stringify({
+      version: 2, savedAt: new Date().toISOString(), assets: state.assets, incomes: state.incomes, lots: state.lots,
+      lotPrice: { currency: currency(), high: $("rc-high").value, low: $("rc-low").value, rate: $("rc-rate").value }
+    }, null, 2)], { type: "application/json" });
     var a = el("a", { href: URL.createObjectURL(blob), download: "fastds-my-entries.json" });
     document.body.appendChild(a); a.click(); a.remove();
   }
@@ -224,6 +252,16 @@
       state.assets = Array.isArray(d.assets) ? d.assets : [];
       state.incomes = Array.isArray(d.incomes) ? d.incomes : [];
       state.lots = Array.isArray(d.lots) ? d.lots : [];
+      // Version 1 files have no lotPrice: their prices were always in US dollars, and the high and low were not saved.
+      var p = d.lotPrice;
+      if (p) {
+        setCurrency(p.currency, p.rate);
+        $("rc-high").value = p.high || "";
+        $("rc-low").value = p.low || "";
+      } else if (currency() !== "USD") {
+        setCurrency("USD");
+        $("rc-high").value = ""; $("rc-low").value = "";
+      }
       update(); renderLots();
     }).catch(function () { alertBox("That file could not be read as saved entries."); });
   }
@@ -381,6 +419,7 @@
 
     s.warnings.forEach(function (w) { body.appendChild(el("div", { className: "ledger-note attention", text: w })); });
     if (s.smallBankAccountsHint) body.appendChild(el("div", { className: "ledger-note", text: "Only small bank accounts in Category B: you may not need the scheme (Supplementary FAQ Q67)." }));
+    if (s.smallMovableAssetsHint) body.appendChild(el("div", { className: "ledger-note", text: "Category B is ₹20 lakh or less: ask your CA whether the fee applies. This estimate keeps it." }));
     var gaps = coverageGaps();
     if (gaps) body.appendChild(el("div", { className: "ledger-note attention", text: gaps + " asset(s) missing from Schedule FA in at least one year. See step 4." }));
     var incomplete = state.assets.length - ready.length;
@@ -425,9 +464,17 @@
     Promise.all(jobs).then(function (results) { filings = filings.concat(results); renderFilings(); renderLedger(); });
   }
 
+  /** Links such as #reinvested point at a closed help panel: open it so the reader lands on the text. */
+  function openLinkedPanel() {
+    var t = location.hash.length > 1 ? $(location.hash.slice(1)) : null;
+    if (t && t.tagName === "DETAILS") t.open = true;
+  }
+
   // ---------- Init ----------
   document.addEventListener("DOMContentLoaded", function () {
     renderDeadline();
+    openLinkedPanel();
+    window.addEventListener("hashchange", openLinkedPanel);
     ["g-resident", "g-pmla", "g-bma"].forEach(function (id) { $(id).addEventListener("change", function () { renderGate(); renderLedger(); }); Wizard.segmented($(id)); });
     Wizard.segmented($("rc-type"));
     wiz = Wizard.init($("stepper"), document.querySelectorAll(".step-panel"), { status: stepStatus });
@@ -437,9 +484,11 @@
     });
     $("add-asset").addEventListener("click", function () { state.assets.push({ id: nextId++, type: "", description: "", valueInr: "", funding: "", inScheduleFA: "" }); update(); });
     $("add-income").addEventListener("click", function () { state.incomes.push({ id: nextId++, type: "", fy: "", amountInr: "", offeredToTax: false }); update(); });
-    $("rc-rate").value = R.usdInrOnValuationDate;
+    Object.keys(R.currencies).forEach(function (k) { $("rc-currency").appendChild(el("option", { value: k, text: R.currencies[k].label })); });
+    setCurrency("USD");
+    $("rc-currency").addEventListener("change", function () { setCurrency(currency()); renderLots(); });
     ["rc-high", "rc-low", "rc-rate"].forEach(function (id) { $(id).addEventListener("input", renderLotTotals); });
-    $("rc-add").addEventListener("click", function () { state.lots.push({ acquired: "", qty: "", costInr: "", status: "held", sold: "", salePerShareUsd: "" }); renderLots(); });
+    $("rc-add").addEventListener("click", function () { state.lots.push({ acquired: "", qty: "", costInr: "", status: "held", sold: "", salePerShare: "" }); renderLots(); });
     $("rc-to-asset").addEventListener("click", lotsToAsset);
     $("load-sample").addEventListener("click", loadSample);
     $("print-summary").addEventListener("click", function () { window.print(); });

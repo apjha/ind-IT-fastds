@@ -64,6 +64,17 @@ makes no network requests.
 
 When you check a source, set `"verified": true` and `"checkedOn"` in `data/sources.js`.
 
+## Share prices in other currencies
+
+`FASTDS_RULES.currencies` in `data/fastds-2026.js` holds the rupees for **one** unit of each currency, with the source of the rate. The RSU and ESPP calculator uses one currency for all its lots. A currency without a published rate must be typed in: `FastDS.rupeeRate` returns 0 for it and never falls back to the dollar rate.
+
+Saved entry files are version 2, which adds `lotPrice` (currency, high, low and rate). Version 1 files still load and are read as US dollars, including their `salePerShareUsd` field.
+
+## Labels on guide text
+
+- `badge-unverified`: the rule or source has not been confirmed from an official publication.
+- `badge-seen`: how the e-filing portal behaved when someone used it, with the month. It is not a rule.
+
 ## Which Act applies
 
 - FY 2026-27 onwards: Income-tax Act, 2025.
