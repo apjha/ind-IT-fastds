@@ -1,7 +1,7 @@
 /* FAST-DS page wiring. Classic script. Uses window.FastDS, window.TaxUI, window.FASTDS_RULES. */
 (function () {
   "use strict";
-  var F = window.FastDS, UI = window.TaxUI, R = window.FASTDS_RULES;
+  var F = window.FastDS, UI = window.TaxUI, R = window.FASTDS_RULES, S = window.SHARE_CHECKER;
   var state = { assets: [], incomes: [], lots: [] };
   var YEARS = (function () { var o = {}; for (var y = 2026; y >= 2010; y--) o[String(y)] = String(y); return o; })();
   var filings = [];
@@ -62,12 +62,12 @@
 
   // ---------- Assets and income ----------
   function tag(cat) {
-    var text = cat === "A" ? "Category A · 60%" : cat === "B" ? "Category B · ₹1 lakh fee" : "Nothing to declare";
+    var text = cat === "A" ? "Category A · 60%" : cat === "B" ? "Category B · ₹1 lakh fee" : cat === "R" ? "Revise AY 2026-27 return" : cat === "CA" ? "Ask a CA" : "Nothing to declare";
     return el("span", { className: "tag " + cat, text: text });
   }
 
   function verdictNode(result) {
-    var v = el("div", { className: "verdict" }, [tag(result.category), " ", result.reason]);
+    var v = el("div", { className: "verdict" }, [tag(result.category), " ", result.reason + (result.box ? " Form 1 Part B: option " + result.box + "." : "")]);
     if (result.notes.length) {
       var ul = el("ul");
       result.notes.forEach(function (n) { ul.appendChild(el("li", { text: n })); });
@@ -75,6 +75,9 @@
     }
     return v;
   }
+
+  var ONLY_LATEST = { "": "Work it out from the year", yes: "Yes", no: "No" };
+  var YES_NO_NA = { "": "Choose", yes: "Yes", no: "No", na: "No foreign tax" };
 
   function renderAssets() {
     var list = $("asset-list");
@@ -88,6 +91,7 @@
         field("Value on 31 Mar 2026 (₹)", input("number", a.valueInr, function (v) { a.valueInr = v; updateLater(); }, { min: "0", step: "any" })),
         field("Bought with money that was…", select(F.FUNDING, a.funding, function (v) { a.funding = v; update(); }, "Choose")),
         field("Shown in Schedule FA of past returns?", select(F.FA_STATUS, a.inScheduleFA, function (v) { a.inScheduleFA = v; update(); }, "Choose")),
+        field("Is AY 2026-27 the only return it is missing from?", select(ONLY_LATEST, a.onlyLatestReturn || "", function (v) { a.onlyLatestReturn = v; update(); })),
         field("Year first acquired", select(YEARS, a.acquiredYear ? String(a.acquiredYear) : "", function (v) { a.acquiredYear = v ? Number(v) : ""; update(); }, "Choose")),
         field("Year fully sold or closed (if any)", select(YEARS, a.soldYear ? String(a.soldYear) : "", function (v) { a.soldYear = v ? Number(v) : ""; update(); }, "Still held"))
       ]);
@@ -100,6 +104,11 @@
     });
   }
 
+  var INCOME_CURRENCIES = (function () { var o = { INR: "Indian rupee (₹)" }; Object.keys(R.currencies).forEach(function (k) { o[k] = R.currencies[k].label; }); return o; })();
+  function curName(code) { return code === "OTHER" ? "your currency" : code; }
+  function incomeBasis() { return $("income-basis").value || "valuation"; }
+  function summarise(assets, incomes) { return F.summarise(assets, incomes, { incomeBasis: incomeBasis(), price: lotPrice() }); }
+
   function renderIncomes() {
     var list = $("income-list");
     list.textContent = "";
@@ -107,12 +116,35 @@
     var fyOptions = { "2025-26": "FY 2025-26", "2024-25": "FY 2024-25", "2023-24": "FY 2023-24", "2022-23": "FY 2022-23", "earlier": "Earlier" };
     state.incomes.forEach(function (i, idx) {
       var box = el("div", { className: "entry" });
+      // Files saved before version 3 only had a yes or no.
+      if (i.offeredToTax && !i.offered) i.offered = "full";
+      delete i.offeredToTax;
+      var fx = i.currency && i.currency !== "INR";
       box.appendChild(el("div", { className: "grid-4" }, [
         field("Type", select(F.INCOME_TYPES, i.type, function (v) { i.type = v; update(); }, "Choose type")),
         field("Financial year", select(fyOptions, i.fy, function (v) { i.fy = v; update(); }, "Choose")),
-        field("Amount (₹)", input("number", i.amountInr, function (v) { i.amountInr = v; updateLater(); }, { min: "0", step: "any" }))
+        field("Currency", select(INCOME_CURRENCIES, i.currency || "INR", function (v) { i.currency = v; update(); })),
+        fx ? field("Amount before foreign tax (" + curName(i.currency) + ")", input("number", i.amountFx, function (v) { i.amountFx = v; later(); }, { min: "0", step: "any" }))
+          : field("Amount before foreign tax (₹)", input("number", i.amountInr, function (v) { i.amountInr = v; later(); }, { min: "0", step: "any" })),
+        fx ? field("₹ for 1 unit, as used in your return", input("number", i.rate, function (v) { i.rate = v; later(); }, { min: "0", step: "any" })) : null,
+        field("Shown in your return?", select(F.OFFERED, i.offered || "no", function (v) { i.offered = v; update(); })),
+        i.offered === "part" ? field("Amount shown in your return (₹)", input("number", i.offeredInr, function (v) { i.offeredInr = v; later(); }, { min: "0", step: "any" })) : null,
+        field("Used to buy shares declared in step 2 (₹)", input("number", i.investedInr, function (v) { i.investedInr = v; later(); }, { min: "0", step: "any" })),
+        field("Tax withheld abroad (" + (fx ? curName(i.currency) : "₹") + ")", input("number", i.withheld, function (v) { i.withheld = v; later(); }, { min: "0", step: "any" })),
+        field("Form 67 filed for that tax?", select(YES_NO_NA, i.form67 || "", function (v) { i.form67 = v; update(); }))
       ]));
-      if (i.type && i.fy) box.appendChild(verdictNode(F.classifyIncome(i)));
+      var result = el("div");
+      box.appendChild(result);
+      function later() { renderResult(); updateLater(); }
+      function renderResult() {
+        result.textContent = "";
+        if (!i.type || !i.fy) return;
+        var g = F.incomeGap(i, incomeBasis(), lotPrice());
+        result.appendChild(verdictNode(F.classifyIncome(i)));
+        if (g.gapInr > 0) result.appendChild(el("p", { className: "muted", text: "Not reported: " + UI.inr(g.gapInr) + (fx ? ", which is " + UI.inr(g.valueInr) + " at the rate chosen above" : "") + "." }));
+        if (g.missingRate) result.appendChild(el("p", { className: "bad", text: "Enter the rupee rate for this currency; until then this row counts as zero." }));
+      }
+      renderResult();
       var rm = el("button", { type: "button", className: "remove", text: "Remove" });
       rm.addEventListener("click", function () { state.incomes.splice(idx, 1); update(); });
       box.appendChild(rm);
@@ -129,7 +161,7 @@
       box.appendChild(el("p", { className: "muted", text: "Your estimate appears here once you add an asset or income item." }));
       return;
     }
-    var s = F.summarise(ready, readyInc);
+    var s = summarise(ready, readyInc);
     box.appendChild(el("h3", { text: "Your estimate" }));
     box.appendChild(el("div", { className: "summary-grid" }, [
       el("div", {}, [el("div", { className: "muted", text: "Category A total" }), el("div", { className: "big", text: UI.inr(s.totalA) }), el("div", { text: "Pay 60%: " + UI.inr(s.payableA) })]),
@@ -143,10 +175,14 @@
     }
     if (s.smallMovableAssetsHint) {
       box.appendChild(el("p", {}, ["Your Category B items total ₹20 lakh or less and include no property. You may not need to pay the ₹1 lakh fee, but CBDT has confirmed this only for bank accounts, so this estimate keeps the fee. Read ",
-        el("a", { href: "#twenty-lakh", text: "the ₹20 lakh question" }), " and get your CA's view in writing.", el("span", { className: "badge-unverified", text: "unverified" })]));
+        el("a", { href: "#twenty-lakh", text: "the ₹20 lakh question" }), " and get your CA's view in writing. Without the fee, the total would be " + UI.inr(s.payableIfRelief) + ".", el("span", { className: "badge-unverified", text: "unverified" })]));
     }
     if (s.countB > 0 && s.eligibleB) box.appendChild(el("p", { text: "The ₹1 lakh Category B fee is paid once and covers all " + s.countB + " asset(s) and all years. Their total value only has to stay within ₹5 crore." }));
-    if (s.totalA === 0 && s.countB === 0) box.appendChild(el("p", { className: "ok", text: "Nothing to declare on these entries." }));
+    if (s.boxes.length) box.appendChild(el("p", {}, [el("strong", { text: "In Form 1 Part B, tick option" + (s.boxes.length > 1 ? "s " : " ") + s.boxes.join(", ") + "." }), " ", el("a", { href: "#form1", text: "See what each option means" })]));
+    if (s.revisedCount) box.appendChild(el("p", { text: s.revisedCount + " item(s) need a revised AY 2026-27 return by 31 March 2027 instead of the scheme. They are not in the amounts above." }));
+    if (s.caCount) box.appendChild(el("p", { text: s.caCount + " item(s) need a CA's review: a share benefit your employer did not tax may be Indian salary, not foreign income. They are not in the amounts above." }));
+    if (s.form67Count) box.appendChild(el("p", { text: s.form67Count + " income row(s) had foreign tax withheld without Form 67, so credit for that tax is at risk." }));
+    if (s.totalA === 0 && s.countB === 0 && !s.revisedCount && !s.caCount) box.appendChild(el("p", { className: "ok", text: "Nothing to declare on these entries." }));
     box.appendChild(el("p", { className: "muted", text: "Without-the-scheme figures are upper limits under the Black Money Act (30% tax plus 90% penalty for untaxed items; ₹10 lakh penalty for each unreported asset, as listed in Supplementary FAQ Q66). Actual outcomes depend on the facts." }));
     var src = el("p", { "data-sources": "fastds-faq-cbdt:Q17,Q19 fastds-faq-supplementary:Q66,Q67,Q82,Q83" });
     box.appendChild(src);
@@ -191,7 +227,7 @@
       var tr = el("tr", {}, [
         el("td", {}, [input("date", l.acquired, function (v) { l.acquired = v; renderLotTotals(); }, { "aria-label": "Date acquired" })]),
         el("td", {}, [input("number", l.qty, function (v) { l.qty = v; renderLotTotals(); }, { min: "0", step: "any", "aria-label": "Shares" })]),
-        el("td", {}, [input("number", l.costInr, function (v) { l.costInr = v; renderLotTotals(); }, { min: "0", step: "any", "aria-label": "Your cost in rupees" })]),
+        el("td", {}, [input("number", l.costInr, function (v) { l.costInr = v; renderLotTotals(); }, { min: "0", step: "any", "aria-label": "Your cost in rupees", placeholder: "optional" })]),
         el("td", {}, [select(LOT_STATUS, l.status, function (v) { l.status = v; renderLots(); })]),
         el("td", {}, [sold ? input("date", l.sold, function (v) { l.sold = v; renderLotTotals(); }, { "aria-label": "Date sold" }) : el("span", { className: "muted", text: "—" })]),
         el("td", {}, [sold ? input("number", l.salePerShare !== undefined ? l.salePerShare : l.salePerShareUsd, function (v) { l.salePerShare = v; delete l.salePerShareUsd; renderLotTotals(); }, { min: "0", step: "any", "aria-label": "Sale price per share in " + currencyName() }) : el("span", { className: "muted", text: "—" })]),
@@ -199,6 +235,20 @@
         el("td", {}, [(function () { var b = el("button", { type: "button", className: "remove", text: "Remove" }); b.addEventListener("click", function () { state.lots.splice(idx, 1); renderLots(); }); return b; })()])
       ]);
       body.appendChild(tr);
+      function set(key) { return function (v) { l[key] = v; renderLotTotals(); }; }
+      body.appendChild(el("tr", { className: "lot-answers" }, [el("td", { colspan: "8" }, [el("div", { className: "lot-more" }, [
+        el("div", { className: "grid-4" }, [
+          field("Label", input("text", l.label, set("label"))),
+          field("Type", select(F.LOT_TYPES, l.type || $("rc-type").value, set("type"))),
+          field("Bought with money that was…", select(F.FUNDING, l.funding, set("funding"), "Choose")),
+          field("In Schedule FA of past returns?", select(F.FA_STATUS, l.inScheduleFA, set("inScheduleFA"), "Choose")),
+          field("Is AY 2026-27 the only return it is missing from?", select(ONLY_LATEST, l.onlyLatestReturn || "", set("onlyLatestReturn"))),
+          field("Cost per share (" + currencyName() + ")", input("number", l.costPerShare, set("costPerShare"), { min: "0", step: "any" })),
+          field("₹ for 1 " + (currency() === "OTHER" ? "unit" : currency()) + " on the date acquired", input("number", l.costRate, set("costRate"), { min: "0", step: "any" }))
+        ]),
+        l.note ? el("p", { className: "muted", text: l.note }) : null,
+        el("div", { className: "lot-verdict", "data-idx": String(idx) })
+      ])])]));
     });
     renderLotTotals();
   }
@@ -209,11 +259,19 @@
       var r = res.lots[Number(td.getAttribute("data-idx"))];
       if (r) { td.textContent = UI.inr(r.valueInr); td.title = r.usedCost ? "Your cost is higher, so cost is used" : "Uses the " + r.basis; }
     });
+    document.querySelectorAll(".lot-verdict").forEach(function (d) {
+      var l = state.lots[Number(d.getAttribute("data-idx"))];
+      if (!l) return;
+      d.textContent = "";
+      var c = F.classifyLot(l, $("rc-type").value);
+      d.appendChild(c ? el("div", { className: "verdict" }, [tag(c.category), " ", c.reason + (c.box ? " Form 1 Part B: option " + c.box + "." : "")])
+        : el("p", { className: "muted", text: "Answer \"Bought with money that was\" and \"In Schedule FA\" to see how this lot is treated." }));
+    });
     var out = $("rc-out");
     out.textContent = "";
     if (state.lots.length === 0) { out.appendChild(el("p", { className: "muted", text: "Add a lot to start. One row per vest or purchase." })); $("rc-to-asset").disabled = true; return; }
     $("rc-to-asset").disabled = false;
-    out.appendChild(el("p", {}, [el("strong", { text: "Total value to declare: " + UI.inr(res.totalInr) }),
+    out.appendChild(el("p", {}, [el("strong", { text: "Total value of all lots: " + UI.inr(res.totalInr) }),
       " · " + res.heldQty + " share(s) held on 31 Mar 2026, " + res.soldQty + " sold before it" + (res.earliestYear ? " · first acquired in " + res.earliestYear : "")]));
     if (res.missingRate) out.appendChild(el("p", { className: "bad", text: "Enter the rupee rate for your currency; until then, every lot is valued at cost." }));
     if (res.missingPrice) out.appendChild(el("p", { className: "bad", text: "Enter the high and low price on 31 Mar 2026; until then, held lots are valued at cost." }));
@@ -225,22 +283,64 @@
   }
 
   function lotsToAsset() {
-    var res = F.valueLots(state.lots, lotPrice());
     var name = $("rc-name").value || "";
-    var type = $("rc-type").value;
-    state.assets.push({
-      id: nextId++, type: type, description: name ? name + " (" + (type === "espp" ? "ESPP" : type === "rsu" ? "RSU" : "shares") + ")" : "",
-      valueInr: Math.round(res.totalInr), funding: type === "shares" ? "" : "taxed", inScheduleFA: "",
-      acquiredYear: res.earliestYear || "", soldYear: res.heldQty > 0 ? "" : (res.latestSoldYear || "")
+    F.lotsToAssets(state.lots, lotPrice(), $("rc-type").value).forEach(function (a) {
+      a.id = nextId++;
+      a.description = name ? name + " (" + (a.type === "espp" ? "ESPP" : a.type === "rsu" ? "RSU" : "shares") + ")" : "";
+      state.assets.push(a);
     });
     update();
     if (wiz) wiz.go("checker");
   }
 
+  /** The same made-up rows as the spreadsheet, so the two can be compared. Replaces the current lots, assets and income. */
+  function loadExamples() {
+    var mine = state.assets.length || state.incomes.length || state.lots.length;
+    var btn = $("rc-examples");
+    if (mine && btn.getAttribute("data-confirm") !== "yes") {
+      btn.setAttribute("data-confirm", "yes");
+      btn.textContent = "This replaces your entries. Click again to load";
+      return;
+    }
+    btn.removeAttribute("data-confirm");
+    btn.textContent = "Load the spreadsheet's examples";
+    var x = JSON.parse(JSON.stringify(S.examples));
+    state.assets = [];
+    state.lots = x.lots;
+    state.incomes = x.incomes.map(function (i) { i.id = nextId++; return i; });
+    $("rc-name").value = x.company;
+    setCurrency(x.price.currency);
+    $("rc-high").value = x.price.high;
+    $("rc-low").value = x.price.low;
+    $("income-basis").value = "valuation";
+    F.lotsToAssets(state.lots, lotPrice(), "shares").forEach(function (a) {
+      a.id = nextId++;
+      a.description = x.company + " (" + (a.type === "espp" ? "ESPP" : a.type === "rsu" ? "RSU" : "shares") + ")";
+      state.assets.push(a);
+    });
+    renderLots();
+    update();
+  }
+
+  function table(headers, rows) {
+    return el("table", {}, [
+      el("thead", {}, [el("tr", {}, headers.map(function (h) { return el("th", { text: h }); }))]),
+      el("tbody", {}, rows.map(function (r) { return el("tr", {}, r.map(function (c) { return el("td", {}, [c]); })); }))
+    ]);
+  }
+  function renderReference() {
+    $("figures-table").appendChild(table(["What you need", "Where to find it", "Where it goes"], S.figures.map(function (f) { return [f.need, f.where, f.use]; })));
+    $("situations-table").appendChild(table(["What happened", "What you filed", "What it means", "Route", "You pay", "Source"], S.situations.map(function (r) {
+      return [r.event, r.filed, r.outcome, r.route, r.pay, r.sources ? el("span", { "data-sources": r.sources }) : el("span", { className: "badge-unverified", text: "no source found" })];
+    })));
+    UI.renderSources($("situations-table"));
+    S.questions.forEach(function (q) { $("ca-questions").appendChild(el("li", { text: q })); });
+  }
+
   // ---------- Save / load ----------
   function saveJson() {
     var blob = new Blob([JSON.stringify({
-      version: 2, savedAt: new Date().toISOString(), assets: state.assets, incomes: state.incomes, lots: state.lots,
+      version: 3, incomeBasis: incomeBasis(), savedAt: new Date().toISOString(), assets: state.assets, incomes: state.incomes, lots: state.lots,
       lotPrice: { currency: currency(), high: $("rc-high").value, low: $("rc-low").value, rate: $("rc-rate").value }
     }, null, 2)], { type: "application/json" });
     var a = el("a", { href: URL.createObjectURL(blob), download: "fastds-my-entries.json" });
@@ -252,6 +352,7 @@
       state.assets = Array.isArray(d.assets) ? d.assets : [];
       state.incomes = Array.isArray(d.incomes) ? d.incomes : [];
       state.lots = Array.isArray(d.lots) ? d.lots : [];
+      $("income-basis").value = d.incomeBasis === "own" ? "own" : "valuation";
       // Version 1 files have no lotPrice: their prices were always in US dollars, and the high and low were not saved.
       var p = d.lotPrice;
       if (p) {
@@ -349,7 +450,7 @@
 
   // ---------- Live ledger (sticky summary) ----------
   var wiz = null;
-  var CHIP = { A: ["attention", "Cat A · 60%"], B: ["accent", "Cat B · ₹1 lakh"], none: ["good", "Nothing to declare"] };
+  var CHIP = { A: ["attention", "Cat A · 60%"], B: ["accent", "Cat B · ₹1 lakh"], none: ["good", "Nothing to declare"], R: ["accent", "Revise return"], CA: ["attention", "Ask a CA"] };
 
   function gateState() {
     var res = $("g-resident").value, pmla = $("g-pmla").value, bma = $("g-bma").value;
@@ -403,13 +504,13 @@
     });
     readyInc.forEach(function (i) {
       var c = F.classifyIncome(i).category;
-      body.appendChild(row(F.INCOME_TYPES[i.type], "Income, FY " + i.fy, UI.inr(Number(i.amountInr) || 0), CHIP[c]));
+      body.appendChild(row(F.INCOME_TYPES[i.type], "Not reported, FY " + i.fy, UI.inr(F.incomeGap(i, incomeBasis(), lotPrice()).valueInr), CHIP[c]));
     });
     if (state.assets.length === 0 && state.incomes.length === 0) {
       body.appendChild(el("p", { className: "muted", text: "Add assets in step 2 and your estimate builds up here." }));
     }
 
-    var s = F.summarise(ready, readyInc);
+    var s = summarise(ready, readyInc);
     if (s.totalA > 0) body.appendChild(row("Category A: 60% of " + UI.inr(s.totalA), null, UI.inr(s.payableA), null));
     if (s.countB > 0) body.appendChild(row("Category B fee, " + s.countB + " asset(s)", "Total value " + UI.inr(s.totalB) + " of ₹5 crore limit", UI.inr(s.feeB), null));
     var total = el("div", { className: "ledger-total" }, [el("div", {}, [el("div", { text: "Estimated amount" }), el("div", { className: "sub", text: "under FAST-DS" })]), el("div", { className: "amount", text: UI.inr(s.payable) })]);
@@ -449,7 +550,7 @@
       { id: nextId++, type: "rsu", description: "Example Corp RSUs", valueInr: 2500000, funding: "taxed", inScheduleFA: "some", acquiredYear: 2023, soldYear: "" },
       { id: nextId++, type: "bank", description: "Example Bank NA savings", valueInr: 400000, funding: "nonresident", inScheduleFA: "none", acquiredYear: 2021, soldYear: "" }
     ];
-    state.incomes = [{ id: nextId++, type: "dividend", fy: "2024-25", amountInr: 20000, offeredToTax: false }];
+    state.incomes = [{ id: nextId++, type: "dividend", fy: "2024-25", amountInr: 20000, offered: "no" }];
     update();
   }
 
@@ -483,12 +584,16 @@
       $("ledger-toggle").setAttribute("aria-expanded", open ? "true" : "false");
     });
     $("add-asset").addEventListener("click", function () { state.assets.push({ id: nextId++, type: "", description: "", valueInr: "", funding: "", inScheduleFA: "" }); update(); });
-    $("add-income").addEventListener("click", function () { state.incomes.push({ id: nextId++, type: "", fy: "", amountInr: "", offeredToTax: false }); update(); });
+    $("add-income").addEventListener("click", function () { state.incomes.push({ id: nextId++, type: "", fy: "", currency: "INR", amountInr: "", offered: "no" }); update(); });
+    $("income-basis").addEventListener("change", update);
+    $("rc-examples").addEventListener("click", loadExamples);
+    renderReference();
     Object.keys(R.currencies).forEach(function (k) { $("rc-currency").appendChild(el("option", { value: k, text: R.currencies[k].label })); });
     setCurrency("USD");
     $("rc-currency").addEventListener("change", function () { setCurrency(currency()); renderLots(); });
+    $("rc-rate").addEventListener("input", updateLater);
     ["rc-high", "rc-low", "rc-rate"].forEach(function (id) { $(id).addEventListener("input", renderLotTotals); });
-    $("rc-add").addEventListener("click", function () { state.lots.push({ acquired: "", qty: "", costInr: "", status: "held", sold: "", salePerShare: "" }); renderLots(); });
+    $("rc-add").addEventListener("click", function () { state.lots.push({ acquired: "", qty: "", costInr: "", status: "held", sold: "", salePerShare: "", type: $("rc-type").value }); renderLots(); });
     $("rc-to-asset").addEventListener("click", lotsToAsset);
     $("load-sample").addEventListener("click", loadSample);
     $("print-summary").addEventListener("click", function () { window.print(); });

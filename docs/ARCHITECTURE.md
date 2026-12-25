@@ -31,7 +31,9 @@
 | `data/fastds-2026.js` | `window.FASTDS_RULES`: FAST-DS limits, rates, dates, with source ids |
 | `assets/js/fastds-logic.js` | `window.FastDS`: pure FAST-DS logic (classification, totals, ITR JSON parsing) |
 | `fastds/app.js` | FAST-DS page wiring |
-| `tests/` | Logic tests and fake fixtures. Run `node tests/fastds-logic.test.js`, `node tests/tax-engine.test.js`, `node tests/form16-parse.test.js`, `node tests/cas-parse.test.js` (Node 18+) |
+| `data/shares-2026.js` | `window.SHARE_CHECKER`: made-up share examples, common situations, where to find figures, CA questions. Used by the page and the spreadsheet |
+| `downloads/foreign-shares-fastds-checker.xlsx` | Excel version of the share checks, linked at the top of `fastds/`. Built by `scripts/build_shares_workbook.py`; never edit it by hand |
+| `tests/` | Logic tests and fake fixtures. Run `node tests/fastds-logic.test.js`, `node tests/tax-engine.test.js`, `node tests/form16-parse.test.js`, `node tests/cas-parse.test.js`, `node tests/workbook.test.js` (Node 18+) |
 
 ## Reading password-protected PDFs
 
@@ -69,6 +71,23 @@ When you check a source, set `"verified": true` and `"checkedOn"` in `data/sourc
 `FASTDS_RULES.currencies` in `data/fastds-2026.js` holds the rupees for **one** unit of each currency, with the source of the rate. The RSU and ESPP calculator uses one currency for all its lots. A currency without a published rate must be typed in: `FastDS.rupeeRate` returns 0 for it and never falls back to the dollar rate.
 
 Saved entry files are version 2, which adds `lotPrice` (currency, high, low and rate). Version 1 files still load and are read as US dollars, including their `salePerShareUsd` field.
+
+Version 3 adds each lot's type, funding and Schedule FA answers, and for income the currency, rate, amount reported, amount reinvested and Form 67. The old yes or no `offeredToTax` still loads.
+
+## The page and the spreadsheet
+
+Both decide in the same order:
+
+- **Lots:** untaxed money (Category A) → in Schedule FA every year (nothing) → first bought in 2026 (not due yet) → only the AY 2026-27 return is wrong (revise it) → otherwise Category B.
+- **Income:** nothing missing → FY 2025-26 (revise) → untaxed share benefit (ask a CA) → otherwise Category A.
+
+After changing a rule, a rate or the examples:
+
+1. Change `assets/js/fastds-logic.js` and the matching formulas in `scripts/build_shares_workbook.py`.
+2. Run `python3 scripts/build_shares_workbook.py` (needs Node, `openpyxl` and LibreOffice).
+3. Run `node tests/workbook.test.js`. It compares the spreadsheet's saved results with the page's logic and checks that the file holds only the examples.
+
+The repository is public: never save a spreadsheet with real figures over this file.
 
 ## Labels on guide text
 

@@ -4,6 +4,8 @@
 *.xlsx
 *.xls
 *.csv
+# The one spreadsheet we publish: built by scripts/build_shares_workbook.py from made-up examples.
+!downloads/foreign-shares-fastds-checker.xlsx
 private/
 my-*
 *-personal.*

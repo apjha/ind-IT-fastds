@@ -30,7 +30,23 @@
     interest: "Foreign interest",
     capgain: "Gains on sale of foreign shares or assets",
     rent: "Rent from property abroad",
+    perquisite: "Share benefit (perquisite) your employer did not tax",
     other: "Other foreign income"
+  };
+
+  /** Was the income shown in the Indian return? "part" covers returns that show the amount after foreign tax. */
+  var OFFERED = {
+    no: "No",
+    part: "Only part of it, or the amount after foreign tax",
+    full: "Yes, the full amount before foreign tax"
+  };
+
+  /** Types a single share lot can have. "reinvested" becomes an ordinary share holding in the asset list. */
+  var LOT_TYPES = {
+    rsu: "RSU vest",
+    espp: "ESPP purchase",
+    reinvested: "Bought with reinvested dividends",
+    shares: "Other listed shares"
   };
 
   var FUNDING = {
@@ -82,7 +98,7 @@
 
   /**
    * Value RSU / ESPP / share lots one by one (Rule 3 of the FAST-DS Rules, 2026).
-   * lot: { acquired: "YYYY-MM-DD", qty, costInr, status: "held" | "soldAfter" | "soldBefore", sold: "YYYY-MM-DD", salePerShare }
+   * lot: { acquired: "YYYY-MM-DD", qty, costInr (or costPerShare and costRate), status: "held" | "soldAfter" | "soldBefore", sold: "YYYY-MM-DD", salePerShare }
    *  - held on 31 Mar 2026 (or sold after it): higher of cost and qty x average of high and low on 31 Mar 2026.
    *  - sold before 31 Mar 2026: higher of cost and sale price.
    * price: { high, low, currency, rate }  (prices on 31 Mar 2026 in that currency; rate is rupees for one unit)
@@ -94,7 +110,7 @@
     var out = { lots: [], totalInr: 0, heldQty: 0, soldQty: 0, earliestYear: null, latestSoldYear: null, missingPrice: false, missingRate: !rate };
     (lots || []).forEach(function (l) {
       var qty = Number(l.qty) || 0;
-      var cost = Number(l.costInr) || 0;
+      var cost = lotCost(l);
       var basis, compare;
       if (l.status === "soldBefore") {
         compare = qty * salePrice(l) * rate;
@@ -115,6 +131,51 @@
       out.totalInr += value;
     });
     return out;
+  }
+
+  /** Cost of a lot in rupees: the typed rupee cost, otherwise shares x cost per share x rupee rate on that date. */
+  function lotCost(l) {
+    var typed = Number(l.costInr) || 0;
+    if (typed > 0) return typed;
+    return (Number(l.qty) || 0) * (Number(l.costPerShare) || 0) * (Number(l.costRate) || 0);
+  }
+
+  function lotAssetType(l, defaultType) {
+    var t = l.type || defaultType || "shares";
+    return t === "reinvested" ? "shares" : t;
+  }
+
+  /** Category of one lot, or null until "Bought with money that was" and "In Schedule FA?" are both answered. */
+  function classifyLot(l, defaultType) {
+    if (!l.funding || !l.inScheduleFA) return null;
+    return classifyAsset({
+      type: lotAssetType(l, defaultType), funding: l.funding, inScheduleFA: l.inScheduleFA,
+      acquiredYear: yearOf(l.acquired), onlyLatestReturn: l.onlyLatestReturn
+    });
+  }
+
+  /**
+   * Turn lots into assets for the asset list. Lots with the same type, answers and outcome become one asset, so a
+   * reinvested-dividend lot (60%) is never mixed with salary-funded lots (flat fee).
+   */
+  function lotsToAssets(lots, price, defaultType) {
+    var groups = [], byKey = {};
+    (lots || []).forEach(function (l) {
+      var type = lotAssetType(l, defaultType);
+      var c = classifyLot(l, defaultType);
+      var key = [type, l.funding || "", l.inScheduleFA || "", c ? c.category + (c.box || "") : ""].join("|");
+      if (!byKey[key]) { byKey[key] = { type: type, funding: l.funding, inScheduleFA: l.inScheduleFA, category: c && c.category, lots: [] }; groups.push(byKey[key]); }
+      byKey[key].lots.push(l);
+    });
+    return groups.map(function (g) {
+      var v = valueLots(g.lots, price);
+      return {
+        type: g.type, valueInr: Math.round(v.totalInr),
+        funding: g.funding || (g.type === "shares" ? "" : "taxed"), inScheduleFA: g.inScheduleFA || "",
+        acquiredYear: v.earliestYear || "", soldYear: v.heldQty > 0 ? "" : (v.latestSoldYear || ""),
+        onlyLatestReturn: g.category === "R" ? "yes" : g.category === "B" ? "no" : ""
+      };
+    });
   }
 
   function yearOf(iso) {
@@ -145,8 +206,10 @@
   // ---------- Classification ----------
 
   /**
-   * Decide which category an asset falls in.
-   * Returns { category: "A" | "B" | "none", reason, notes[] }.
+   * Decide which category an asset falls in. scripts/build_shares_workbook.py uses the same order: change both.
+   * Returns { category: "A" | "B" | "R" | "none", box, reason, notes[] }.
+   *  R   = only the AY 2026-27 return is wrong: revise that return, no scheme needed (Supplementary FAQ Q68).
+   *  box = the Form 1 Part B option (1 to 4) for categories A and B.
    */
   function classifyAsset(asset) {
     var notes = [];
@@ -155,11 +218,23 @@
 
     if (funding === "untaxed" || funding === "mixed") {
       if (funding === "mixed") notes.push("An asset bought even partly from untaxed money cannot use Category B (Supplementary FAQ Q70).");
-      return { category: "A", reason: "Bought with income that was not taxed in India.", notes: notes };
+      return { category: "A", box: 1, reason: "Bought with income that was not taxed in India.", notes: notes };
     }
 
     if (fa === "all") {
       return { category: "none", reason: "Bought with taxed or non-resident income and already shown in Schedule FA. Nothing to declare for the asset itself.", notes: notes };
+    }
+
+    // Schedule FA follows the calendar year, so an asset first bought in 2026 is first due in the AY 2027-28 return.
+    var year = Number(asset.acquiredYear) || 0;
+    if (year >= 2026) {
+      return { category: "none", reason: "First bought in calendar 2026, so it is first due in Schedule FA of your AY 2027-28 return. Nothing is missing yet.", notes: notes };
+    }
+
+    // Bought in calendar 2025: AY 2026-27 is the only return that could have missed it, unless the user says otherwise.
+    if (asset.onlyLatestReturn === "yes" || (!asset.onlyLatestReturn && year === 2025)) {
+      notes.push("Revise the AY 2026-27 return by 31 Mar 2027 and add the asset to Schedule FA. From 1 Jan 2027 that carries a fee of ₹1,000 (total income up to ₹5 lakh) or ₹5,000 (section 234-I, Income-tax Act, 1961).");
+      return { category: "R", reason: "Missing only from the AY 2026-27 return (FY 2025-26), which you can still revise.", notes: notes };
     }
 
     if (fa === "notsure") notes.push("Check your past returns' Schedule FA (use the past-ITR checker below). If it was shown every year, there is nothing to declare.");
@@ -168,21 +243,53 @@
     if (asset.type === "espp") notes.push("ESPP shares bought from post-tax salary, with any discount taxed as a perquisite, count as bought from taxed income.");
     if (asset.type === "bank" || asset.type === "brokerage") notes.push("Foreign bank accounts are valued as the total of all deposits from opening to 31 Mar 2026, not the balance (Rule 3).");
 
-    return { category: "B", reason: "Bought with taxed or non-resident income but not shown in Schedule FA every year.", notes: notes };
+    return { category: "B", box: funding === "nonresident" ? 3 : 4, reason: "Bought with taxed or non-resident income but not shown in Schedule FA every year.", notes: notes };
   }
 
-  /** Foreign income not offered to tax falls under Category A, unless already offered. */
+  /**
+   * How much of an income row never reached the Indian return.
+   * item: { currency ("INR" or a code in FASTDS_RULES.currencies), amountInr, amountFx, rate, offered: "no" | "part" | "full",
+   *         offeredInr, investedInr, withheld, form67 }
+   *  - rate is rupees per unit, normally the rate used for the return. Blank means the 31 Mar 2026 rate.
+   *  - investedInr is the part that bought shares declared as an asset from untaxed money; it is not counted again
+   *    (Rule 3(3), Supplementary FAQ Q72).
+   *  - basis "valuation" converts the missing part at the 31 Mar 2026 rate, "own" keeps the rate on the row. No rule
+   *    settles this. It makes no difference to rows entered in rupees.
+   *  - price: the share price inputs. A 31 March rate typed there is used for income in the same currency.
+   */
+  function incomeGap(item, basis, price) {
+    var fx = item.currency && item.currency !== "INR";
+    var valuationRate = fx ? rupeeRate(price && price.currency === item.currency ? price : { currency: item.currency }) : 1;
+    var rate = fx ? (Number(item.rate) || valuationRate) : 1;
+    var gross = fx ? (Number(item.amountFx) || 0) * rate : Number(item.amountInr) || 0;
+    var status = item.offered || (item.offeredToTax ? "full" : "no");   // offeredToTax: files saved before version 3
+    var offered = status === "full" ? gross : status === "part" ? Number(item.offeredInr) || 0 : 0;
+    var gap = Math.max(0, gross - offered - (Number(item.investedInr) || 0));
+    if (gap < 0.5) gap = 0;   // rupee rounding is not a gap
+    var use = basis === "own" ? rate : (valuationRate || rate);
+    return { grossInr: gross, gapInr: gap, valueInr: rate ? gap / rate * use : 0, missingRate: !!fx && !rate && Number(item.amountFx) > 0 };
+  }
+
+  /** Foreign income not offered to tax falls under Category A, unless a revised return or payroll is the right fix. */
   function classifyIncome(item) {
     var notes = [];
-    if (item.offeredToTax) {
-      return { category: "none", reason: "Already offered to tax in your return.", notes: notes };
+    var g = incomeGap(item);
+    var hasAmount = g.grossInr > 0;
+    if (Number(item.withheld) > 0 && item.form67 === "no") {
+      notes.push("Tax was withheld abroad and Form 67 was not filed. Credit for foreign tax in your return depends on Form 67 (Rule 128, Income-tax Rules, 1962), so do not reduce this income by the tax withheld.");
+    }
+    if (item.offered === "full" || item.offeredToTax || (hasAmount && g.gapInr === 0)) {
+      return { category: "none", reason: Number(item.investedInr) > 0 && item.offered !== "full" ? "Nothing left to declare here: it is counted through the shares it bought." : "Already offered to tax in your return.", notes: notes };
     }
     if (item.fy === "2025-26") {
-      notes.push("For FY 2025-26 you can instead file a revised return by 31 Mar 2027 and pay normal tax on this income (Supplementary FAQ Q68). That is usually cheaper than 60%. From 1 Jan 2027 it carries a fee of ₹1,000 (total income up to ₹5 lakh) or ₹5,000 (section 234-I, Income-tax Act, 1961).");
-    } else {
-      notes.push("Discuss with a CA whether an updated return (ITR-U) for that year is cheaper than 60% under the scheme. No foreign tax credit is allowed against the scheme amount (Supplementary FAQ Q87).");
+      notes.push("File a revised return for AY 2026-27 by 31 Mar 2027 and pay normal tax on this income (Supplementary FAQ Q68). That is usually cheaper than 60%, so it is left out of the estimate. From 1 Jan 2027 it carries a fee of ₹1,000 (total income up to ₹5 lakh) or ₹5,000 (section 234-I, Income-tax Act, 1961).");
+      return { category: "R", reason: "Missing only from the AY 2026-27 return (FY 2025-26), which you can still revise.", notes: notes };
     }
-    return { category: "A", reason: "Foreign income never offered to tax in India.", notes: notes };
+    if (item.type === "perquisite") {
+      return { category: "CA", reason: "A share benefit your employer should have taxed may be Indian salary, not foreign income, and the FAQs do not cover it. Take it to a CA. It is left out of the estimate.", notes: notes };
+    }
+    notes.push("Discuss with a CA whether an updated return (ITR-U) for that year is cheaper than 60% under the scheme. No foreign tax credit is allowed against the scheme amount (Supplementary FAQ Q87).");
+    return { category: "A", box: 2, reason: "Foreign income never offered to tax in India.", notes: notes };
   }
 
   /**
@@ -197,8 +304,8 @@
     return blocks;
   }
 
-  /** Summarise a full set of assets and income items into amounts payable. */
-  function summarise(assets, incomes) {
+  /** Summarise a full set of assets and income items into amounts payable. opts.incomeBasis and opts.price: see incomeGap. */
+  function summarise(assets, incomes, opts) {
     var R = rules();
     var out = {
       assets: [], incomes: [],
@@ -207,8 +314,16 @@
       payableA: 0, feeB: 0, payable: 0,
       withoutSchemeA: 0, withoutSchemeB: 0,
       bankTotalInr: 0, smallBankAccountsHint: false, smallMovableAssetsHint: false,
+      feeBIfRelief: 0, payableIfRelief: 0,
+      revisedCount: 0, caCount: 0, form67Count: 0, boxes: [],
       warnings: []
     };
+    var basis = opts && opts.incomeBasis;
+    function count(c) {
+      if (c.category === "R") out.revisedCount += 1;
+      if (c.category === "CA") out.caCount += 1;
+      if (c.box && out.boxes.indexOf(c.box) === -1) out.boxes.push(c.box);
+    }
 
     (assets || []).forEach(function (a) {
       var c = classifyAsset(a);
@@ -217,14 +332,19 @@
       if (c.category === "A") out.totalA += v;
       if (c.category === "B") { out.totalB += v; out.countB += 1; }
       if (a.type === "bank") out.bankTotalInr += v;
+      count(c);
     });
 
     (incomes || []).forEach(function (i) {
       var c = classifyIncome(i);
-      var v = Number(i.amountInr) || 0;
-      out.incomes.push({ income: i, result: c, valueInr: v });
-      if (c.category === "A") out.totalA += v;
+      var g = incomeGap(i, basis, opts && opts.price);
+      out.incomes.push({ income: i, result: c, valueInr: g.valueInr });
+      if (c.category === "A") out.totalA += g.valueInr;
+      if (Number(i.withheld) > 0 && i.form67 === "no") out.form67Count += 1;
+      if (g.missingRate) out.warnings.push("An income row has no rupee rate, so it counts as zero. Enter the rate.");
+      count(c);
     });
+    out.boxes.sort();
 
     out.eligibleA = out.totalA <= R.categoryA.limitInr;
     out.eligibleB = out.totalB <= R.categoryB.limitInr;
@@ -247,6 +367,9 @@
     if (out.countB > 0 && !onlyBankInB && !propertyInB && out.totalB <= R.smallMovableAssetsInr) {
       out.smallMovableAssetsHint = true;
     }
+    // The same total if the ₹20 lakh relief does remove the fee. Shown beside the estimate, never instead of it.
+    out.feeBIfRelief = (out.smallMovableAssetsHint || (out.countB > 0 && onlyBankInB && out.bankTotalInr <= R.smallBankAccountsInr)) ? 0 : out.feeB;
+    out.payableIfRelief = out.payableA + out.feeBIfRelief;
     return out;
   }
 
@@ -478,6 +601,12 @@
     FA_STATUS: FA_STATUS,
     valueQuotedShares: valueQuotedShares,
     valueLots: valueLots,
+    lotCost: lotCost,
+    classifyLot: classifyLot,
+    lotsToAssets: lotsToAssets,
+    incomeGap: incomeGap,
+    OFFERED: OFFERED,
+    LOT_TYPES: LOT_TYPES,
     rupeeRate: rupeeRate,
     salePrice: salePrice,
     ayForCalendarYear: ayForCalendarYear,

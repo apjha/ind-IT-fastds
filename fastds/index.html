@@ -15,6 +15,7 @@
   <main>
     <h1>FAST-DS 2026: should you use it, and what would it cost?</h1>
     <p class="muted">A plain-language guide to the Foreign Assets of Small Taxpayers Disclosure Scheme, 2026, with a checker for your own assets and a tool that reads your past returns. Everything stays in your browser.</p>
+    <p class="sheet-link"><a class="file-btn" href="../downloads/foreign-shares-fastds-checker.xlsx" download>Download the Excel version (shares)</a> <span class="muted">Same rules as steps 2 to 5, for RSU, ESPP and other foreign shares. It opens with made-up examples.</span></p>
 
     <div class="notice"><strong>Not tax advice.</strong> This page explains the scheme and estimates amounts from what you enter. Confirm with a chartered accountant before you file Form 1. Every rule links to its official source, with the FAQ question or rule number. Most sources were last checked on 11 December 2026, and the deadline, RBI rates and newer entries on 24 December 2026; links marked <span class="badge-unverified">unverified</span> have not been checked yet.</div>
 
@@ -33,6 +34,7 @@
         <li><a href="#tool">Check your own situation (5 steps)</a></li>
         <li><a href="#categories">The two categories and what you pay</a></li>
         <li><a href="#by-asset">Guide by type of asset</a></li>
+        <li><a href="#share-situations">Common share situations</a></li>
         <li><a href="#form1">Filling in Form 1, step by step</a></li>
         <li><a href="#after">What happens after you file</a></li>
         <li><a href="#alternatives">When you may not need the scheme</a></li>
@@ -129,6 +131,7 @@
             <dt>Value on 31 Mar 2026</dt><dd>For shares: the higher of what they cost you and their market value that day (use the <a href="#rsu-calc">RSU and ESPP calculator</a>). For bank accounts: the total of all deposits since opening. For property: the higher of cost and a valuer's figure.</dd>
             <dt>Bought with money that was…</dt><dd>This decides the category. "Taxed" covers salary shown in Form 16, including the RSU or ESPP perquisite your employer taxed.</dd>
             <dt>Year first acquired / year sold</dt><dd>Used to work out which past returns should have listed the asset. Leave "year sold" empty if you still hold some of it.</dd>
+            <dt>Is AY 2026-27 the only return it is missing from?</dt><dd>That return can still be revised until 31 March 2027, so the asset does not need the scheme. Leave this on "Work it out from the year": an asset first bought in 2025 could only be missing from that return.</dd>
             <dt>Shown in Schedule FA?</dt><dd>Whether your past returns listed it. Not sure? Choose "Not sure" and upload your returns in the <a href="#past-itr">past-return check</a>.</dd>
           </dl>
         </details>
@@ -136,7 +139,7 @@
 
       <div class="card" id="rsu-calc">
       <h3>RSU and ESPP calculator</h3>
-      <p>Enter each vest (RSU) or purchase (ESPP) as a separate lot. The calculator values every lot the way the rules require and adds them up. You can then add the total to your asset list in one click.</p>
+      <p>Enter each vest (RSU) or purchase (ESPP) as a separate lot. The calculator values every lot the way the rules require and adds them up. Answer the two questions under a lot to see how it is treated. You can then add everything to your asset list in one click; lots that are treated differently are added separately.</p>
       <details class="help">
         <summary>What is this? (with an example)</summary>
         <p>The rules value each share at the <strong>higher of what it cost you and its value</strong>. For shares you still held on 31 March 2026, the value is the average of that day's highest and lowest price. For shares you sold earlier, it is the sale price. Dollar amounts are converted at ₹94.6543, the RBI rate published on 30 March 2026 (no rate was published on 31 March).</p>
@@ -144,7 +147,12 @@
         <p><strong>Your cost</strong> for RSUs is the value taxed as salary on the vesting date (your payslip or Form 16 shows it as a perquisite). For ESPP it is the market price on the purchase date.</p>
         <p><strong>Example:</strong> 10 shares vested in June 2023, taxed at ₹50,000. On 31 March 2026 the high was $110 and the low $90, an average of $100. Market value = 10 × $100 × ₹94.6543 = ₹94,654, which is higher than the cost, so the declared value is ₹94,654.</p>
         <p><strong>Example in euros:</strong> the same 10 shares, but the exchange quotes a high of €52 and a low of €48, an average of €50. Market value = 10 × €50 × ₹109.0064 = ₹54,503. That is higher than the ₹50,000 cost, so the declared value is ₹54,503.</p>
-        <p><strong>Where to find the numbers:</strong> your broker's "releases" or "purchases" report has the dates, quantities and prices. The high and low for 31 March 2026 are on the exchange's or broker's historical prices page.</p>
+        <p><strong>Cost in rupees not known?</strong> Leave it blank and enter the cost per share and the rupee rate on that date. The calculator multiplies them.</p>
+        <p><strong>Sold part of a lot?</strong> Enter two rows: the shares you kept and the shares you sold.</p>
+      </details>
+      <details class="help">
+        <summary>Where do I find each figure?</summary>
+        <div class="table-wrap" id="figures-table"></div>
       </details>
       <div>
         <div class="grid-4">
@@ -163,8 +171,9 @@
           </table>
         </div>
         <button type="button" id="rc-add">+ Add a lot</button>
+        <button type="button" id="rc-examples" class="secondary">Load the spreadsheet's examples</button>
         <div id="rc-out" class="result" aria-live="polite"></div>
-        <button type="button" id="rc-to-asset">Add this total to my assets</button>
+        <button type="button" id="rc-to-asset">Add these lots to my assets</button>
         <p class="muted">The rules do not say which exchange rate to use for a sale price. This calculator uses the 31 March 2026 rate for everything unless you change it; your CA may prefer the rate on the sale date. In Category B the fee is flat, so small differences only matter near the ₹5 crore limit.</p>
         <p data-sources="fastds-faq-cbdt:Q24,Q25 fastds-faq-supplementary:Q55,Q73,Q93 notification-114-2026:Rule_3"></p>
       </div>
@@ -176,17 +185,31 @@
       <p>Dividends, interest, sale gains or rent from abroad that never went into your Indian return. Skip this step if everything was reported.</p>
       <div class="card">
         <h3>Income items</h3>
+        <label class="q">Convert foreign amounts at
+          <select id="income-basis"><option value="valuation">The RBI rate for 31 March 2026</option><option value="own">The rate I enter on each row</option></select>
+        </label>
         <div id="income-list"></div>
         <button type="button" id="add-income">+ Add income</button>
       </div>
 
       <details class="help">
+        <summary>What do these fields mean?</summary>
+        <dl>
+          <dt>Amount before foreign tax</dt><dd>The full dividend, interest or gain, before any tax was taken off abroad. Enter rupees, or choose the currency and enter the rate you used in your return.</dd>
+          <dt>Shown in your return?</dt><dd>If you reported only the amount after foreign tax, choose "Only part of it". The missing part is what you still have to fix.</dd>
+          <dt>Used to buy shares declared in step 2 (₹)</dt><dd>For reinvested dividends. That money is counted through the shares, so it is taken off here.</dd>
+          <dt>Form 67</dt><dd>The form for claiming credit for foreign tax. Without it, credit in a normal return is at risk. The scheme itself gives no credit.</dd>
+        </dl>
+        <p><strong>Example:</strong> a $300 dividend at ₹83 is ₹24,900. $75 was withheld and you reported ₹18,675 ($225). The missing part is ₹6,225, or $75. At the 31 March 2026 rate that is ₹7,099.</p>
+        <p data-sources="ita-rule-128:sub-rules_(8)-(9) fastds-faq-supplementary:Q87"></p>
+      </details>
+      <details class="help">
         <summary>What is this? (with an example)</summary>
-        <p>Your US broker paid you $200 of dividends on RSU shares in FY 2024-25, and you did not show it in Schedule FSI or pay tax on it in India. That dividend is unreported foreign income. Under the scheme it is Category A (60%). For FY 2025-26 a revised return is usually cheaper.</p>
+        <p>Your US broker paid you $200 of dividends on RSU shares in FY 2024-25, and you did not show it in Schedule FSI or pay tax on it in India. That dividend is unreported foreign income. Under the scheme it is Category A (60%). For FY 2025-26 a revised return is usually cheaper, so the estimate leaves that year out and tells you to revise.</p>
       </details>
       <details class="help">
         <summary>Which exchange rate do I use for income?</summary>
-        <p>We found no clear rule. The FAST-DS valuation rules set a rate for an <strong>asset</strong> (the RBI rate for 31 March 2026) and do not mention income. Supplementary FAQ Q55 asks about "asset/income", but its answer speaks only of fair market value. The rate for the date the income was paid is another possible reading. Ask your CA, use one method for every row, and write the method in the statement you attach.</p>
+        <p>We found no clear rule. The FAST-DS valuation rules set a rate for an <strong>asset</strong> (the RBI rate for 31 March 2026) and do not mention income. Supplementary FAQ Q55 asks about "asset/income", but its answer speaks only of fair market value. The rate for the date the income was paid is another possible reading. The choice above lets you compare the two. Ask your CA, use one method for every row, and write the method in the statement you attach.</p>
         <p><strong>Example:</strong> a $100 dividend is ₹9,465 at ₹94.6543. If the rate on the day it was paid was ₹80, it is ₹8,000. At 60% the difference is about ₹880.</p>
       </details>
       <details class="help">
@@ -220,7 +243,7 @@
       </details>
       <label class="file-btn">Choose ITR JSON files<input type="file" id="itr-files" accept=".json,application/json" multiple></label>
       <div id="itr-results" aria-live="polite"></div>
-      <p data-sources="fastds-faq-supplementary:Q52,Q93"></p>
+      <p data-sources="fastds-faq-supplementary:Q52,Q93 schedule-fa-guide"></p>
     </section>
 
           <section class="step-panel" id="result" data-step-title="Result and documents">
@@ -230,6 +253,10 @@
       <label class="file-btn">Load entries from a file<input type="file" id="load-json" accept=".json,application/json"></label>
       <p class="muted">Saved files stay on your computer. Keep them somewhere private.</p>
       <p data-sources="fastds-faq-cbdt:Q15,Q16,Q17,Q19 fastds-faq-supplementary:Q66,Q67,Q68,Q70,Q82"></p>
+      <details class="help">
+        <summary>Questions to take to your CA</summary>
+        <ul id="ca-questions"></ul>
+      </details>
           <h3 id="docs">Documents to gather</h3>
       <p>Form 1 asks for proof of how you acquired each asset and a list of all assets, with valuation reports where needed. This list is built from the assets you entered above.</p>
       <details class="help">
@@ -372,6 +399,18 @@
       </details>
     </section>
 
+    <!-- 5. Share situations -->
+    <section id="share-situations">
+      <h2>Common share situations</h2>
+      <p>For someone who was resident in India in the year of the vest, purchase or income, unless the row says otherwise. Find the row closest to each of your lots.</p>
+      <div class="table-wrap" id="situations-table"></div>
+      <details class="help">
+        <summary>What is this? (with an example)</summary>
+        <p>The same shares can need nothing, a revised return, or the scheme, depending on what you reported. "Option" is the box to tick in <a href="#form1">Part B of Form 1</a>.</p>
+        <p><strong>Example:</strong> Sana's 2023 RSUs were taxed through salary but never in Schedule FA, and she never reported ₹10,000 of dividends. That is the third row: ₹1 lakh, plus 60% of ₹10,000 = ₹6,000.</p>
+      </details>
+    </section>
+
     <!-- 6. Form 1 -->
     <section id="form1">
       <h2>Filling in Form 1, step by step</h2>
@@ -498,6 +537,7 @@
   <footer class="site-footer">Open source under the MIT License. Estimates only, not tax advice.</footer>
   <script src="../data/sources.js"></script>
   <script src="../data/fastds-2026.js"></script>
+  <script src="../data/shares-2026.js"></script>
   <script src="../assets/js/common.js"></script>
   <script src="../assets/js/wizard.js"></script>
   <script src="../assets/js/fastds-logic.js"></script>

@@ -3,6 +3,7 @@
 A free, open-source, plain-language helper for individual taxpayers in India with primary aim to help with FAST-DS 2026 and also a generic Income Tax Calculator:
 
 - **FAST-DS 2026 guide**: does the Foreign Assets of Small Taxpayers Disclosure Scheme, 2026 apply to your RSUs, ESPP shares, foreign bank or brokerage accounts, property abroad, insurance, pensions or other foreign assets? What must you disclose and what would you pay? A past-ITR checker reads your ITR JSON files and shows, year by year, whether each foreign asset was already declared in Schedule FA.
+- **Excel version for shares**: [`downloads/foreign-shares-fastds-checker.xlsx`](downloads/foreign-shares-fastds-checker.xlsx) applies the same rules to RSU, ESPP and other listed foreign shares. It holds made-up examples only.
 - **Income tax calculator**: FY 2026-27 under the Income-tax Act, 2025, old vs new regime, Form 16 pre-fill and an advance tax planner.
 - **Holdings**: open the monthly Consolidated Account Statement (CAS) from NSDL or CDSL, even password-protected, and see all your shares and mutual funds across brokers in one view.
 
