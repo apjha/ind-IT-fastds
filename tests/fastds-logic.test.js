@@ -144,4 +144,61 @@ t("Matching respects the Schedule FA table for the asset type", function () {
   assert.ok(m[0].hits.every(function (h) { return /^A1/.test(h.section); }));
   assert.ok(m[1].hits.length === 1 && /^A3/.test(m[1].hits[0].section));
 });
+t("Lots in euros use the euro rate, for held shares and for sales", function () {
+  var r = F.valueLots([
+    { acquired: "2023-06-15", qty: 10, costInr: 50000, status: "held" },
+    { acquired: "2024-06-15", qty: 4, costInr: 1000, status: "soldBefore", sold: "2025-01-10", salePerShare: 40 }
+  ], { high: 52, low: 48, currency: "EUR" });
+  assert.strictEqual(Math.round(r.lots[0].valueInr), 54503);
+  assert.strictEqual(Math.round(r.lots[1].valueInr), Math.round(4 * 40 * 109.0064));
+  assert.strictEqual(r.missingRate, false);
+});
+t("A typed rate wins over the published one", function () {
+  assert.strictEqual(F.rupeeRate({ currency: "EUR", rate: "100" }), 100);
+  assert.strictEqual(F.rupeeRate({ currency: "EUR", rate: "" }), 109.0064);
+});
+t("Yen and rupiah rates are for one unit, not the 100 or 10,000 RBI publishes", function () {
+  assert.ok(Math.abs(F.rupeeRate({ currency: "JPY" }) * 100 - 59.25) < 1e-9);
+  assert.ok(Math.abs(F.rupeeRate({ currency: "IDR" }) * 10000 - 55.7077) < 1e-9);
+});
+t("Another currency without a rate is flagged and never uses the dollar rate", function () {
+  var r = F.valueLots([{ acquired: "2024-01-01", qty: 10, costInr: 500, status: "held" }], { high: 50, low: 50, currency: "OTHER", rate: "" });
+  assert.strictEqual(r.missingRate, true);
+  assert.strictEqual(r.totalInr, 500);
+  assert.strictEqual(F.valueLots([{ qty: 10, costInr: 500, status: "held" }], { high: 50, low: 50, currency: "OTHER", rate: 70 }).totalInr, 35000);
+});
+t("Files saved before currencies existed still value in dollars", function () {
+  var old = [{ acquired: "2024-06-15", qty: 4, costInr: 30000, status: "soldBefore", sold: "2025-01-10", salePerShareUsd: "100" }];
+  assert.strictEqual(Math.round(F.valueLots(old, {}).totalInr), Math.round(4 * 100 * 94.6543));
+  assert.strictEqual(Math.round(F.valueLots(old, { usdInr: 90 }).totalInr), 36000);
+});
+t("Every currency has a label and a listed source", function () {
+  eval(fs.readFileSync(path.join(root, "data/sources.js"), "utf8"));
+  var ids = window.TAX_SOURCES.map(function (s) { return s.id; });
+  var R = window.FASTDS_RULES;
+  Object.keys(R.currencies).forEach(function (k) {
+    assert.ok(R.currencies[k].label && ids.indexOf(R.currencies[k].source) !== -1, k);
+  });
+  Object.keys(R.sources).forEach(function (k) { R.sources[k].forEach(function (id) { assert.ok(ids.indexOf(id) !== -1, id); }); });
+});
+t("₹20 lakh hint for shares never removes the fee", function () {
+  var s = F.summarise([{ type: "rsu", funding: "taxed", inScheduleFA: "none", valueInr: 1500000 }], []);
+  assert.strictEqual(s.smallMovableAssetsHint, true);
+  assert.strictEqual(s.feeB, 100000);
+  assert.strictEqual(s.payable, 100000);
+  assert.strictEqual(F.summarise([{ type: "rsu", funding: "taxed", inScheduleFA: "none", valueInr: 2000001 }], []).smallMovableAssetsHint, false);
+  assert.strictEqual(F.summarise([{ type: "property", funding: "taxed", inScheduleFA: "none", valueInr: 1500000 }], []).smallMovableAssetsHint, false);
+  var bank = F.summarise([{ type: "bank", funding: "taxed", inScheduleFA: "none", valueInr: 1500000 }], []);
+  assert.strictEqual(bank.smallMovableAssetsHint, false);
+  assert.strictEqual(bank.smallBankAccountsHint, true);
+});
+t("Worked example on the page: reinvested dividends and salary shares in one Form 1", function () {
+  var share = 50 * F.rupeeRate({ currency: "EUR" });
+  var s = F.summarise([
+    { type: "shares", funding: "untaxed", inScheduleFA: "none", valueInr: 10 * share },
+    { type: "espp", funding: "taxed", inScheduleFA: "none", valueInr: 500 * share },
+    { type: "brokerage", funding: "taxed", inScheduleFA: "none", valueInr: 24000 }
+  ], [{ type: "dividend", fy: "2024-25", amountInr: 15000 }]);
+  assert.strictEqual(Math.round(s.payable), 141702);
+});
 console.log("\n" + n + " tests passed");

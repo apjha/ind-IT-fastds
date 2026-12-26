@@ -58,8 +58,11 @@ table.coverage td, table.coverage th { font-size: 0.85rem; white-space: nowrap; 
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 button.secondary { border-style: dashed; }
 
+.badge-seen { display: inline-block; padding: 1px 8px; border: 1px dashed var(--line); border-radius: 999px; font-size: 0.75rem; color: var(--muted); }
+#rc-rate-note p { margin: 6px 0; }
+
 @media print {
-  .site-header, .toc, button, .file-btn, #start, #by-asset, #glossary, #after, #alternatives, #categories, #what, .learn-head, details.help, .deadline { display: none !important; }
+  .site-header, .toc, button, .file-btn, #start, #by-asset, #glossary, #form1, #after, #alternatives, #categories, #what, .learn-head, details.help, .deadline { display: none !important; }
   body { font-size: 11pt; }
   .card { break-inside: avoid; }
   a { color: inherit; }

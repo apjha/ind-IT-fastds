@@ -16,12 +16,12 @@
     <h1>FAST-DS 2026: should you use it, and what would it cost?</h1>
     <p class="muted">A plain-language guide to the Foreign Assets of Small Taxpayers Disclosure Scheme, 2026, with a checker for your own assets and a tool that reads your past returns. Everything stays in your browser.</p>
 
-    <div class="notice"><strong>Not tax advice.</strong> This page explains the scheme and estimates amounts from what you enter. Confirm with a chartered accountant before you file Form 1. Every rule links to its official source, with the FAQ question or rule number. Sources were last checked on 11 December 2026; links marked <span class="badge-unverified">unverified</span> have not been checked yet.</div>
+    <div class="notice"><strong>Not tax advice.</strong> This page explains the scheme and estimates amounts from what you enter. Confirm with a chartered accountant before you file Form 1. Every rule links to its official source, with the FAQ question or rule number. Most sources were last checked on 11 December 2026, and the deadline, RBI rates and newer entries on 24 December 2026; links marked <span class="badge-unverified">unverified</span> have not been checked yet.</div>
 
     <div class="card deadline" id="deadline">
       <div><strong id="days-left">—</strong> days left to file Form 1</div>
       <div class="muted">Last date: 31 December 2026 · Values are taken as on 31 March 2026</div>
-      <p class="muted">There is <strong>no extension</strong> as of the last check. Form 1 cannot be filed after 31 December 2026, and filing can take time if you still need broker or bank statements, so start now.</p>
+      <p class="muted">There is <strong>no extension</strong> as of the last check (24 December 2026). Form 1 cannot be filed after 31 December 2026, and filing can take time if you still need broker or bank statements, so start now.</p>
       <p data-sources="fastds-faq-cbdt:Q2,Q3,Q4 notification-114-2026"></p>
     </div>
 
@@ -33,6 +33,7 @@
         <li><a href="#tool">Check your own situation (5 steps)</a></li>
         <li><a href="#categories">The two categories and what you pay</a></li>
         <li><a href="#by-asset">Guide by type of asset</a></li>
+        <li><a href="#form1">Filling in Form 1, step by step</a></li>
         <li><a href="#after">What happens after you file</a></li>
         <li><a href="#alternatives">When you may not need the scheme</a></li>
         <li><a href="#glossary">Glossary</a></li>
@@ -58,7 +59,7 @@
       <div class="situations">
         <details class="card situation"><summary><strong>I get RSUs or ESPP from a foreign employer</strong></summary>
           <p>Your employer taxed these through salary, so they are usually <strong>Category B</strong>: a flat ₹1 lakh for all of them, if they were missing from Schedule FA in any year. If every year's Schedule FA already listed them, you have nothing to declare.</p>
-          <p><strong>Next:</strong> use the <a href="#rsu-calc">RSU and ESPP calculator</a> to value your lots, then <a href="#past-itr">check your past returns</a>. Dividends you did not report are a separate issue: see the <a href="#by-asset">income guide</a>.</p>
+          <p><strong>Next:</strong> use the <a href="#rsu-calc">RSU and ESPP calculator</a> to value your lots, then <a href="#past-itr">check your past returns</a>. Dividends you did not report are a separate issue, even if they were <a href="#reinvested">reinvested in more shares</a>. Money waiting in the plan to buy shares <a href="#plan-cash">counts too</a>.</p>
         </details>
         <details class="card situation"><summary><strong>I lived abroad and came back to India</strong></summary>
           <p>Money you saved while non-resident was not taxable in India. Accounts and investments bought with it are <strong>Category B</strong> if you did not list them in Schedule FA after becoming resident. Interest or gains earned after you became resident, and not reported, are <strong>Category A</strong>.</p>
@@ -139,21 +140,25 @@
       <details class="help">
         <summary>What is this? (with an example)</summary>
         <p>The rules value each share at the <strong>higher of what it cost you and its value</strong>. For shares you still held on 31 March 2026, the value is the average of that day's highest and lowest price. For shares you sold earlier, it is the sale price. Dollar amounts are converted at ₹94.6543, the RBI rate published on 30 March 2026 (no rate was published on 31 March).</p>
+        <p><strong>Shares not priced in dollars?</strong> Choose the currency the exchange quotes. The page fills in the RBI reference rate for euros, pounds, yen, dirhams and Indonesian rupiah. For any other currency you enter the rate yourself. Keep one currency for all the lots you enter together, sale prices included.</p>
         <p><strong>Your cost</strong> for RSUs is the value taxed as salary on the vesting date (your payslip or Form 16 shows it as a perquisite). For ESPP it is the market price on the purchase date.</p>
         <p><strong>Example:</strong> 10 shares vested in June 2023, taxed at ₹50,000. On 31 March 2026 the high was $110 and the low $90, an average of $100. Market value = 10 × $100 × ₹94.6543 = ₹94,654, which is higher than the cost, so the declared value is ₹94,654.</p>
+        <p><strong>Example in euros:</strong> the same 10 shares, but the exchange quotes a high of €52 and a low of €48, an average of €50. Market value = 10 × €50 × ₹109.0064 = ₹54,503. That is higher than the ₹50,000 cost, so the declared value is ₹54,503.</p>
         <p><strong>Where to find the numbers:</strong> your broker's "releases" or "purchases" report has the dates, quantities and prices. The high and low for 31 March 2026 are on the exchange's or broker's historical prices page.</p>
       </details>
       <div>
         <div class="grid-4">
           <label>Type<select id="rc-type"><option value="rsu">RSUs</option><option value="espp">ESPP shares</option><option value="shares">Other listed shares</option></select></label>
           <label>Company or broker name<input type="text" id="rc-name" placeholder="e.g. Example Corp"></label>
-          <label>High price on 31 Mar 2026 (USD)<input type="number" id="rc-high" min="0" step="any"></label>
-          <label>Low price on 31 Mar 2026 (USD)<input type="number" id="rc-low" min="0" step="any"></label>
-          <label>USD to ₹ rate<input type="number" id="rc-rate" min="0" step="any"></label>
+          <label>Price currency<select id="rc-currency"></select></label>
+          <label><span>High price on 31 Mar 2026 (<span class="rc-cur">USD</span>)</span><input type="number" id="rc-high" min="0" step="any"></label>
+          <label><span>Low price on 31 Mar 2026 (<span class="rc-cur">USD</span>)</span><input type="number" id="rc-low" min="0" step="any"></label>
+          <label><span>₹ for 1 unit of <span class="rc-cur">USD</span></span><input type="number" id="rc-rate" min="0" step="any"></label>
         </div>
+        <div id="rc-rate-note" aria-live="polite"></div>
         <div class="table-wrap">
           <table class="lots">
-            <thead><tr><th>Date acquired</th><th>Shares</th><th>Your cost (₹)</th><th>Status on 31 Mar 2026</th><th>Date sold</th><th>Sale price per share (USD)</th><th>Value (₹)</th><th></th></tr></thead>
+            <thead><tr><th>Date acquired</th><th>Shares</th><th>Your cost (₹)</th><th>Status on 31 Mar 2026</th><th>Date sold</th><th>Sale price per share (<span class="rc-cur">USD</span>)</th><th>Value (₹)</th><th></th></tr></thead>
             <tbody id="rc-lots"></tbody>
           </table>
         </div>
@@ -179,7 +184,16 @@
         <summary>What is this? (with an example)</summary>
         <p>Your US broker paid you $200 of dividends on RSU shares in FY 2024-25, and you did not show it in Schedule FSI or pay tax on it in India. That dividend is unreported foreign income. Under the scheme it is Category A (60%). For FY 2025-26 a revised return is usually cheaper.</p>
       </details>
-      <p data-sources="fastds-faq-supplementary:Q51,Q68,Q87"></p>
+      <details class="help">
+        <summary>Which exchange rate do I use for income?</summary>
+        <p>We found no clear rule. The FAST-DS valuation rules set a rate for an <strong>asset</strong> (the RBI rate for 31 March 2026) and do not mention income. Supplementary FAQ Q55 asks about "asset/income", but its answer speaks only of fair market value. The rate for the date the income was paid is another possible reading. Ask your CA, use one method for every row, and write the method in the statement you attach.</p>
+        <p><strong>Example:</strong> a $100 dividend is ₹9,465 at ₹94.6543. If the rate on the day it was paid was ₹80, it is ₹8,000. At 60% the difference is about ₹880.</p>
+      </details>
+      <details class="help">
+        <summary>My dividends were reinvested. Do I list them here?</summary>
+        <p>Not the part that bought shares. Add those shares as an asset in step 2, bought with money that was never taxed, and list here only the dividends you received in cash. See <a href="#reinvested">reinvested dividends</a>.</p>
+      </details>
+      <p data-sources="fastds-faq-supplementary:Q51,Q55,Q68,Q72,Q87 notification-114-2026:Rule_3 ita-1961-section-234i itr2-validation-rules-2026-27:Rules_694-695"></p>
     </section>
 
           <section class="step-panel" id="past-itr" data-step-title="Past returns" data-optional="true">
@@ -195,6 +209,14 @@
       <details class="help">
         <summary>Is my data safe?</summary>
         <p>Yes. The files are read by your own browser and are never uploaded anywhere. This page makes no network requests. Close the tab and the data is gone. Account numbers are not displayed.</p>
+      </details>
+      <details class="help">
+        <summary>Check your dividends against the department's own list (AIS)</summary>
+        <p>Foreign tax authorities send India details of accounts, interest and dividends. You can download what the department received about you and compare it with your own statements.</p>
+        <p><strong>Where:</strong> log in to the e-filing portal → AIS → Compliance Portal → Reports → Foreign Assets Information. Choose a year and press Download PDF.</p>
+        <p><strong>Keep in mind:</strong> the department's July 2026 note says it showed calendar years 2022 to 2024, with 2025 expected later in 2026. The list is <strong>not complete</strong>, so something missing from it still has to be declared. It follows calendar years, while Form 1 asks for the financial year.</p>
+        <p><strong>Example:</strong> the 2023 file shows a dividend for calendar 2023. Your broker statement says it was paid on 10 February 2023, so in Form 1 it belongs to previous year 2022-23.</p>
+        <p data-sources="ais-foreign-assets"></p>
       </details>
       <label class="file-btn">Choose ITR JSON files<input type="file" id="itr-files" accept=".json,application/json" multiple></label>
       <div id="itr-results" aria-live="polite"></div>
@@ -260,7 +282,7 @@
       <details class="asset-guide"><summary>RSUs (restricted stock units)</summary>
         <p><strong>Usual category:</strong> B (₹1 lakh), because your employer taxes the value at vesting as a salary perquisite and it appears in your Form 16.</p>
         <p><strong>Category A instead if:</strong> any vest was not taxed in India (for example, it vested while you were resident but your payroll missed it).</p>
-        <p><strong>Value:</strong> number of shares held on 31 Mar 2026 × the average of that day's high and low price, converted at ₹94.6543 per US dollar, or your cost if higher. Your cost is usually the value taxed at vesting.</p>
+        <p><strong>Value:</strong> number of shares held on 31 Mar 2026 × the average of that day's high and low price, converted at ₹94.6543 per US dollar (or the RBI rate for the currency the shares are priced in), or your cost if higher. Your cost is usually the value taxed at vesting.</p>
         <p><strong>Dividends and sale gains</strong> on these shares are separate foreign income. If you did not report them in your return, they are Category A income (60%), or fix them through a revised or updated return.</p>
         <p><strong>Sold shares, including sell-to-cover:</strong> many employers sell part of each vest to pay tax. Shares sold before 31 Mar 2026 are valued at the higher of your cost and the sale price. They also had to appear in Schedule FA for the calendar year you held them.</p>
         <p><strong>Schedule FA:</strong> Table A3 (foreign equity and debt interest). The broker account cash goes in A2.</p>
@@ -270,11 +292,29 @@
 
       <details class="asset-guide"><summary>ESPP (employee stock purchase plan) shares</summary>
         <p><strong>Usual category:</strong> B. You buy ESPP shares from post-tax salary, and the discount is taxed as a perquisite through payroll.</p>
-        <p><strong>Value:</strong> same as RSUs: higher of cost and (average of high and low on 31 Mar 2026 × quantity × ₹94.6543).</p>
+        <p><strong>Value:</strong> same as RSUs: higher of cost and (average of high and low on 31 Mar 2026 × quantity × the RBI rate, ₹94.6543 for US dollars).</p>
         <p><strong>Schedule FA:</strong> Table A3.</p>
         <p><strong>Your cost</strong> is usually the market price on the purchase date (the price you paid plus the discount that was taxed as salary).</p>
         <p class="muted">The CBDT FAQs do not mention ESPP by name. This treatment follows the general rule for assets bought from taxed income (Category B covers assets bought from income already offered to tax).</p>
         <p data-sources="fastds-faq-cbdt:Q16,Q24 fastds-faq-supplementary:Q52 notification-114-2026:Rule_3"></p>
+      </details>
+
+      <details class="asset-guide" id="reinvested"><summary>Reinvested dividends (shares bought with your dividends)</summary>
+        <p><strong>Why it matters:</strong> many share plans use your dividends to buy more shares automatically. A dividend is income when it is paid, even if you never saw the cash. If you did not report it in India, the shares it bought came from untaxed money.</p>
+        <p><strong>Category:</strong> A (60%) for the shares bought with those dividends. Keep them separate from the shares bought from your salary, which are Category B.</p>
+        <p><strong>Value:</strong> the shares' value on 31 March 2026, like any other quoted shares.</p>
+        <p><strong>Not counted twice:</strong> the income is reduced by the amount invested in the asset, so you do not also list the dividend that bought the shares. Dividends you received in cash are listed as income.</p>
+        <p><strong>Example:</strong> Kavya's plan paid ₹30,000 of dividends she never reported. ₹10,000 came as cash and ₹20,000 bought shares, now worth ₹26,000. In Category A she declares ₹26,000 as an asset and ₹10,000 as income. She pays 60% of ₹36,000 = ₹21,600.</p>
+        <p class="muted">The FAQs do not mention dividend reinvestment by name. This applies their general rule on assets bought with undisclosed income.</p>
+        <p data-sources="fastds-faq-supplementary:Q51,Q70,Q72 notification-114-2026:Rule_3(3),_Illustration_2"></p>
+      </details>
+
+      <details class="asset-guide" id="plan-cash"><summary>Cash waiting in a share plan account</summary>
+        <p><strong>What this is:</strong> some plans take money from your salary every month and buy shares only once in a while. Until then the money sits in the plan account abroad. It is easy to forget, because it is neither a share nor a normal bank account.</p>
+        <p><strong>Usual category:</strong> B, if it came from salary already taxed in India and was left out of Schedule FA. The flat fee covers it along with your shares, so adding it does not raise the fee.</p>
+        <p><strong>Where it goes in Form 1:</strong> this is an open question. A6 (any other asset) is one reading and A1 (bank account) is another, and the two are valued differently. No FAQ settles it, so ask your CA. <span class="badge-unverified">unverified</span></p>
+        <p><strong>Example:</strong> ₹8,000 a month is taken from Rohit's salary from January to March 2026, and the plan next buys shares in June. On 31 March 2026 the account holds ₹24,000 in cash, which belongs in the declaration beside the shares.</p>
+        <p data-sources="fastds-faq-cbdt:Q16 fastds-faq-supplementary:Q52,Q82 notification-114-2026:Form_1,Rule_3"></p>
       </details>
 
       <details class="asset-guide"><summary>ESOPs and stock options</summary>
@@ -326,10 +366,62 @@
 
       <details class="asset-guide"><summary>Unreported foreign income (dividends, interest, gains, rent)</summary>
         <p><strong>Category:</strong> A (60%). No foreign tax credit is allowed against the scheme amount, even if tax was withheld abroad.</p>
-        <p><strong>Cheaper option for FY 2025-26:</strong> file a revised return by 31 March 2027 and pay normal tax (Supplementary FAQ Q68).</p>
+        <p><strong>Cheaper option for FY 2025-26:</strong> file a revised return by 31 March 2027 and pay normal tax (Supplementary FAQ Q68). Filed after 31 December 2026, it carries a fee of ₹1,000 if your total income is up to ₹5 lakh, or ₹5,000 above that (section 234-I, Income-tax Act, 1961).</p>
         <p><strong>Bought an asset with the untaxed income?</strong> The income is reduced by the amount invested in the asset, so the same money is not charged twice.</p>
-        <p data-sources="fastds-faq-supplementary:Q68,Q70,Q72,Q87 notification-114-2026:Rule_3"></p>
+        <p data-sources="fastds-faq-supplementary:Q68,Q70,Q72,Q87 notification-114-2026:Rule_3 ita-1961-section-234i itr2-validation-rules-2026-27:Rules_694-695"></p>
       </details>
+    </section>
+
+    <!-- 6. Form 1 -->
+    <section id="form1">
+      <h2>Filling in Form 1, step by step</h2>
+      <p>Form 1 is the online declaration. Set aside an hour, and have your list of assets, your dividend list and your statements ready before you log in.</p>
+      <p class="muted">Points marked <span class="badge-seen">seen on the portal, Dec 2026</span> describe how the portal behaved when used in December 2026. They are not rules, and the portal may change.</p>
+      <ol class="steps">
+        <li><strong>Check your address first.</strong> Part A copies your name and address from <strong>My Profile</strong> and does not let you edit them in the form. If the address is old, correct it in My Profile. A draft you had already saved picks up the change. <span class="badge-seen">seen on the portal, Dec 2026</span></li>
+        <li><strong>Open the form:</strong> e-File → Income Tax Forms → File Income Tax Forms → "Forms as per other Acts" → Form 1 of FADS 2026 → File Now.</li>
+        <li><strong>Part A:</strong> check your details. Passport details are needed if you claim to have been non-resident in any year you are declaring.</li>
+        <li><strong>Part B:</strong> tick every option that fits you. You can tick more than one. The table below shows which is which.</li>
+        <li><strong>Annexures:</strong> each option you tick opens its own annexure. Answer Yes or No for A1 to A6 and I1, add your rows, and attach your statement.</li>
+        <li><strong>Parts C and D:</strong> compare the totals with your own. Rupee rounding can differ by ₹1. <span class="badge-seen">seen on the portal, Dec 2026</span> Enter the fee as nil or ₹1 lakh.</li>
+        <li><strong>Verification:</strong> read the declaration yourself. You confirm that everything is correct and that section 140 (the exclusions) does not apply to you.</li>
+        <li><strong>Preview and download:</strong> read the whole form once more and keep the PDF. This is the copy to send to your CA.</li>
+        <li><strong>Proceed To E-Verify:</strong> this files the form, so settle every open question with your CA first. You can file again only until Form 2 is issued, and not after 31 December 2026. Form 2 can arrive within a few days. <span class="badge-seen">seen on the portal, Dec 2026</span></li>
+      </ol>
+
+      <h3>Which option, and which annexure?</h3>
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Part B option</th><th>What goes here</th><th>You pay</th></tr></thead>
+        <tbody>
+          <tr><th>1. Undisclosed asset</th><td>Assets bought with untaxed money, such as shares from reinvested dividends you never reported</td><td>60% (Category A)</td></tr>
+          <tr><th>2. Undisclosed foreign income</th><td>Untaxed foreign income you did not put into an asset you are declaring, such as dividends paid in cash</td><td>60% (Category A)</td></tr>
+          <tr><th>3. Asset from income earned while non-resident</th><td>Savings from years abroad, left out of Schedule FA after you returned</td><td>₹1 lakh, once for options 3 and 4 together (Category B)</td></tr>
+          <tr><th>4. Asset from income already taxed in India</th><td>RSU or ESPP shares taxed through salary, or shares bought through LRS, left out of Schedule FA</td><td>₹1 lakh, once for options 3 and 4 together (Category B)</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p>The annexure tables are A1 bank accounts, A2 property, A3 jewellery, A4 art, A5 shares and securities, A6 any other asset, and I1 income.</p>
+
+      <h3>Small things that save time</h3>
+      <ul>
+        <li><strong>Many purchases, one row:</strong> report an asset once, with the year you first bought it (Supplementary FAQ Q93). The share row took only one purchase date, so list every lot in the statement you attach. <span class="badge-seen">seen on the portal, Dec 2026</span></li>
+        <li><strong>Fractions of a share:</strong> the value uses the exact number of shares (Supplementary FAQ Q73), but the form kept only two decimals. Put the exact number in the statement. <span class="badge-seen">seen on the portal, Dec 2026</span></li>
+        <li><strong>Previous year on each dividend row:</strong> check it before you save, because it is easy to pick the wrong one. It is the April-to-March year the dividend was paid in.</li>
+        <li><strong>Save often:</strong> the session timer runs for about 15 minutes and did not seem to reset while typing. Save each row, then the page. <span class="badge-seen">seen on the portal, Dec 2026</span></li>
+      </ul>
+      <details class="help">
+        <summary>What is this? (with a worked example)</summary>
+        <p>Kavya works in Nagpur for Example Corp, whose shares are priced in euros. She never filled Schedule FA. On 31 March 2026 the high was €52 and the low €48, so each share is worth €50 × ₹109.0064 = ₹5,450.32.</p>
+        <ul>
+          <li><strong>Option 1, table A5:</strong> 10 shares bought by reinvested dividends she never reported = ₹54,503.</li>
+          <li><strong>Option 2, table I1:</strong> ₹15,000 of dividends paid in cash, one row for each year.</li>
+          <li><strong>Option 4, table A5:</strong> 500 shares bought from taxed salary = ₹27,25,160.</li>
+          <li><strong>Option 4, table A6 or A1 (ask your CA):</strong> ₹24,000 waiting in the plan to buy shares.</li>
+        </ul>
+        <p><strong>She pays:</strong> 60% of (₹54,503 + ₹15,000) = ₹41,702, plus the flat ₹1 lakh for option 4. The total is <strong>₹1,41,702</strong>.</p>
+      </details>
+      <p data-sources="notification-114-2026:Form_1,Rule_3 fastds-faq-efiling:Q12,Q13,Q22,Q23,Q24 fastds-faq-cbdt:Q3 fastds-faq-supplementary:Q71,Q72,Q73,Q82,Q93"></p>
     </section>
 
     <!-- 7. After -->
@@ -356,7 +448,7 @@
       <ul>
         <li><strong>Already reported:</strong> if an asset was in Schedule FA every year and bought from taxed money, there is nothing to declare.</li>
         <li><strong>Small bank accounts:</strong> foreign bank accounts totalling ₹20 lakh or less, funded from disclosed income, are protected from the ₹10 lakh penalty (Supplementary FAQ Q67).</li>
-        <li><strong>Only FY 2025-26 is affected:</strong> a revised return by 31 March 2027 can fix both income and Schedule FA for that year (Supplementary FAQ Q68).</li>
+        <li><strong>Only FY 2025-26 is affected:</strong> a revised return by 31 March 2027 can fix both income and Schedule FA for that year (Supplementary FAQ Q68). If you file it after 31 December 2026 there is a fee of ₹1,000 (total income up to ₹5 lakh) or ₹5,000.</li>
         <li><strong>Only foreign income is missing:</strong> an updated return (ITR-U) with normal tax may cost less than 60%. Ask a CA.</li>
       </ul>
       <p><strong>Remember:</strong> immunity covers only what you declare. Anything you leave out stays exposed (Supplementary FAQ Q53-Q54).</p>
@@ -364,7 +456,23 @@
         <summary>Example</summary>
         <p>Arjun's only foreign asset is a UK savings account from his student days, funded by his parents' remittances (already taxed in India), with ₹6 lakh deposited in total. It stayed under ₹20 lakh, so the ₹10 lakh penalty does not apply. He lists it in Schedule FA from now on and does not need the scheme. If it had earned interest he never reported, that interest would still need fixing.</p>
       </details>
-      <p data-sources="fastds-faq-supplementary:Q53,Q54,Q67,Q68"></p>
+      <p data-sources="fastds-faq-supplementary:Q53,Q54,Q67,Q68 ita-1961-section-234i itr2-validation-rules-2026-27:Rules_694-695"></p>
+
+      <h3 id="twenty-lakh">The ₹20 lakh question: does the relief cover shares too? <span class="badge-unverified">unverified</span></h3>
+      <p>If your shares and other foreign assets were always worth ₹20 lakh or less, you may not need to pay the ₹1 lakh fee. <strong>This is not settled, so get your CA's view in writing before you leave the fee out.</strong> The estimate on this page keeps the fee.</p>
+      <ul>
+        <li><strong>What the Act says:</strong> the ₹10 lakh penalties in sections 42 and 43 of the Black Money Act do not apply to assets other than immovable property (land and buildings) worth up to ₹20 lakh in total. Shares fit those words.</li>
+        <li><strong>What CBDT has published:</strong> the FAST-DS FAQ says no declaration is needed only for foreign <strong>bank accounts</strong> (Supplementary FAQ Q67). It does not mention shares.</li>
+        <li><strong>What the help desk reportedly said:</strong> a news site reports a help desk email saying the relief also covers shares, and that the ₹20 lakh limit is tested for each year. <span class="badge-unverified">unverified</span></li>
+        <li><strong>Older years are the main doubt:</strong> the ₹20 lakh wording is reported to apply only from 1 October 2024, with the earlier relief limited to bank accounts up to ₹5 lakh. An officer could disagree about years before that. <span class="badge-unverified">unverified</span></li>
+      </ul>
+      <p>The relief is about the penalty for not reporting. It does not cover foreign income you never paid tax on, which stays in Category A.</p>
+      <details class="help">
+        <summary>What is this? (with an example)</summary>
+        <p>The test looks at the highest total value in each year, not only the value on 31 March 2026.</p>
+        <p><strong>Example:</strong> Farah's foreign shares, all bought from taxed salary, are worth ₹14 lakh on 31 March 2026, but they were worth ₹23 lakh for a few weeks in 2024. She was over ₹20 lakh in that year, so the relief would not cover it even if it does apply to shares.</p>
+      </details>
+      <p data-sources="bma-section-42 bma-section-43 fastds-faq-supplementary:Q67 fastds-helpdesk-20-lakh bma-20-lakh-start-date"></p>
     </section>
 
     <!-- 9. Glossary -->
@@ -380,6 +488,8 @@
         <dt>Calendar year (for Schedule FA)</dt><dd>1 January to 31 December. The return for AY 2025-26 reports foreign assets held during calendar 2024.</dd>
         <dt>RNOR</dt><dd>Resident but not ordinarily resident: usually someone who has recently returned to India. RNORs do not have to fill Schedule FA.</dd>
         <dt>Sell-to-cover</dt><dd>When your employer sells some of your vested RSUs straight away to pay the tax on them.</dd>
+        <dt>AIS</dt><dd>Annual Information Statement: the department's list of what banks, brokers and foreign tax authorities have reported about you.</dd>
+        <dt>Annexure</dt><dd>The tables at the end of Form 1 where you enter each asset (A1 to A6) or income (I1).</dd>
         <dt>LRS</dt><dd>Liberalised Remittance Scheme: the RBI route for sending up to USD 250,000 a year abroad, for example to buy foreign shares.</dd>
         <dt>Form 1 to Form 4</dt><dd>The declaration, the order, the payment intimation and the certificate under the FAST-DS Rules, 2026.</dd>
       </dl>

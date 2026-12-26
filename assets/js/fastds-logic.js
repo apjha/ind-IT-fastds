@@ -49,12 +49,32 @@
 
   // ---------- Valuation helpers ----------
 
+  /**
+   * Rupees for one unit of the price currency. Order: the rate typed by the user, then the published rate for the
+   * currency. Files saved before currencies were added have only usdInr or nothing, which means US dollars.
+   * Returns 0 when the currency has no published rate and none was typed: never fall back to the dollar rate.
+   */
+  function rupeeRate(p) {
+    var typed = Number(p && p.rate) || Number(p && p.usdInr);
+    if (typed > 0) return typed;
+    var code = (p && p.currency) || "USD";
+    if (code === "USD") return rules().usdInrOnValuationDate;
+    var c = (rules().currencies || {})[code];
+    return (c && c.rate) || 0;
+  }
+
+  /** Sale price per share in the price currency. Older saved files call it salePerShareUsd. */
+  function salePrice(lot) {
+    var v = lot.salePerShare !== undefined ? lot.salePerShare : lot.salePerShareUsd;
+    return Number(v) || 0;
+  }
+
   /** Quoted shares: higher of cost and (average of high and low on 31 Mar 2026) x quantity, converted to INR. */
   function valueQuotedShares(opts) {
     var qty = Number(opts.qty) || 0;
     var high = Number(opts.high) || 0;
     var low = Number(opts.low) || 0;
-    var rate = Number(opts.usdInr) || rules().usdInrOnValuationDate;
+    var rate = rupeeRate(opts);
     var cost = Number(opts.costInr) || 0;
     var market = qty * ((high + low) / 2) * rate;
     return { marketInr: market, costInr: cost, valueInr: Math.max(market, cost) };
@@ -62,22 +82,22 @@
 
   /**
    * Value RSU / ESPP / share lots one by one (Rule 3 of the FAST-DS Rules, 2026).
-   * lot: { acquired: "YYYY-MM-DD", qty, costInr, status: "held" | "soldAfter" | "soldBefore", sold: "YYYY-MM-DD", salePerShareUsd }
+   * lot: { acquired: "YYYY-MM-DD", qty, costInr, status: "held" | "soldAfter" | "soldBefore", sold: "YYYY-MM-DD", salePerShare }
    *  - held on 31 Mar 2026 (or sold after it): higher of cost and qty x average of high and low on 31 Mar 2026.
    *  - sold before 31 Mar 2026: higher of cost and sale price.
-   * price: { high, low, usdInr }  (USD prices on 31 Mar 2026)
+   * price: { high, low, currency, rate }  (prices on 31 Mar 2026 in that currency; rate is rupees for one unit)
+   * All lots share one currency, sale prices included.
    */
   function valueLots(lots, price) {
-    var R = rules();
-    var rate = Number(price && price.usdInr) || R.usdInrOnValuationDate;
+    var rate = rupeeRate(price);
     var avg = ((Number(price && price.high) || 0) + (Number(price && price.low) || 0)) / 2;
-    var out = { lots: [], totalInr: 0, heldQty: 0, soldQty: 0, earliestYear: null, latestSoldYear: null, missingPrice: false };
+    var out = { lots: [], totalInr: 0, heldQty: 0, soldQty: 0, earliestYear: null, latestSoldYear: null, missingPrice: false, missingRate: !rate };
     (lots || []).forEach(function (l) {
       var qty = Number(l.qty) || 0;
       var cost = Number(l.costInr) || 0;
       var basis, compare;
       if (l.status === "soldBefore") {
-        compare = qty * (Number(l.salePerShareUsd) || 0) * rate;
+        compare = qty * salePrice(l) * rate;
         basis = "sale price";
         out.soldQty += qty;
         var sy = yearOf(l.sold);
@@ -158,7 +178,7 @@
       return { category: "none", reason: "Already offered to tax in your return.", notes: notes };
     }
     if (item.fy === "2025-26") {
-      notes.push("For FY 2025-26 you can instead file a revised return by 31 Mar 2027 and pay normal tax on this income (Supplementary FAQ Q68). That is usually cheaper than 60%.");
+      notes.push("For FY 2025-26 you can instead file a revised return by 31 Mar 2027 and pay normal tax on this income (Supplementary FAQ Q68). That is usually cheaper than 60%. From 1 Jan 2027 it carries a fee of ₹1,000 (total income up to ₹5 lakh) or ₹5,000 (section 234-I, Income-tax Act, 1961).");
     } else {
       notes.push("Discuss with a CA whether an updated return (ITR-U) for that year is cheaper than 60% under the scheme. No foreign tax credit is allowed against the scheme amount (Supplementary FAQ Q87).");
     }
@@ -186,7 +206,7 @@
       eligibleA: true, eligibleB: true,
       payableA: 0, feeB: 0, payable: 0,
       withoutSchemeA: 0, withoutSchemeB: 0,
-      bankTotalInr: 0, smallBankAccountsHint: false,
+      bankTotalInr: 0, smallBankAccountsHint: false, smallMovableAssetsHint: false,
       warnings: []
     };
 
@@ -221,6 +241,11 @@
     var onlyBankInB = out.assets.every(function (x) { return x.result.category !== "B" || x.asset.type === "bank"; });
     if (out.countB > 0 && onlyBankInB && out.bankTotalInr <= R.smallBankAccountsInr && out.totalA === 0) {
       out.smallBankAccountsHint = true;
+    }
+    // Unverified for FAST-DS, so this only adds a note. It must not change the fee.
+    var propertyInB = out.assets.some(function (x) { return x.result.category === "B" && x.asset.type === "property"; });
+    if (out.countB > 0 && !onlyBankInB && !propertyInB && out.totalB <= R.smallMovableAssetsInr) {
+      out.smallMovableAssetsHint = true;
     }
     return out;
   }
@@ -453,6 +478,8 @@
     FA_STATUS: FA_STATUS,
     valueQuotedShares: valueQuotedShares,
     valueLots: valueLots,
+    rupeeRate: rupeeRate,
+    salePrice: salePrice,
     ayForCalendarYear: ayForCalendarYear,
     requiredFaYears: requiredFaYears,
     coverage: coverage,
