@@ -60,9 +60,18 @@ button.secondary { border-style: dashed; }
 
 .badge-seen { display: inline-block; padding: 1px 8px; border: 1px dashed var(--line); border-radius: 999px; font-size: 0.75rem; color: var(--muted); }
 #rc-rate-note p { margin: 6px 0; }
+.sheet-link { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.tag.R, .tag.CA { border-color: var(--accent); color: var(--accent); }
+tr.lot-answers > td { border-top: 0; background: var(--card); }
+/* The table scrolls sideways on narrow screens; the questions under each lot stay in view. */
+#rsu-calc .table-wrap { container-type: inline-size; }
+.lot-more { position: sticky; left: 11px; width: calc(100cqw - 24px); }
+tr.lot-answers p { margin: 8px 0 0; }
+tr.lot-answers + tr > td { border-top: 2px solid var(--muted); }
+#situations-table table { min-width: 860px; font-size: 0.9rem; }
 
 @media print {
-  .site-header, .toc, button, .file-btn, #start, #by-asset, #glossary, #form1, #after, #alternatives, #categories, #what, .learn-head, details.help, .deadline { display: none !important; }
+  .site-header, .toc, button, .file-btn, #start, #by-asset, #share-situations, .sheet-link, #glossary, #form1, #after, #alternatives, #categories, #what, .learn-head, details.help, .deadline { display: none !important; }
   body { font-size: 11pt; }
   .card { break-inside: avoid; }
   a { color: inherit; }

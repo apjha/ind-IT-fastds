@@ -18,9 +18,9 @@ t("Asset reported every year from taxed money -> none", function () {
 t("Mixed funding -> A even if reported", function () {
   assert.strictEqual(F.classifyAsset({ type: "bank", funding: "mixed", inScheduleFA: "all" }).category, "A");
 });
-t("Unreported FY 2025-26 dividend -> A with revised-return note", function () {
+t("Unreported FY 2025-26 dividend -> revised return, not the scheme", function () {
   var r = F.classifyIncome({ type: "dividend", fy: "2025-26", offeredToTax: false });
-  assert.strictEqual(r.category, "A");
+  assert.strictEqual(r.category, "R");
   assert.ok(/revised return/.test(r.notes.join(" ")));
 });
 t("Summary: one fee for many B assets, 60% on A", function () {
@@ -200,5 +200,59 @@ t("Worked example on the page: reinvested dividends and salary shares in one For
     { type: "brokerage", funding: "taxed", inScheduleFA: "none", valueInr: 24000 }
   ], [{ type: "dividend", fy: "2024-25", amountInr: 15000 }]);
   assert.strictEqual(Math.round(s.payable), 141702);
+});
+t("Only the latest return is wrong -> revised return, and the year decides when nobody answers", function () {
+  function cat(x) { return F.classifyAsset(Object.assign({ type: "rsu", funding: "taxed", inScheduleFA: "none" }, x)).category; }
+  assert.strictEqual(cat({ acquiredYear: 2025 }), "R");
+  assert.strictEqual(cat({ acquiredYear: 2025, onlyLatestReturn: "no" }), "B");
+  assert.strictEqual(cat({ acquiredYear: 2023, onlyLatestReturn: "yes" }), "R");
+  assert.strictEqual(cat({ acquiredYear: 2023 }), "B");
+  assert.strictEqual(cat({ acquiredYear: 2026 }), "none");
+  assert.strictEqual(cat({ acquiredYear: 2025, funding: "untaxed" }), "A");
+});
+t("Form 1 option follows where the money came from", function () {
+  function box(funding) { return F.classifyAsset({ type: "shares", funding: funding, inScheduleFA: "none" }).box; }
+  assert.deepStrictEqual([box("untaxed"), box("nonresident"), box("taxed")], [1, 3, 4]);
+});
+t("Income: only the missing part counts, at the chosen rate", function () {
+  var net = { type: "dividend", fy: "2023-24", currency: "USD", amountFx: 300, rate: 83, offered: "part", offeredInr: 18675, withheld: 75, form67: "no" };
+  assert.strictEqual(F.incomeGap(net).gapInr, 6225);
+  assert.strictEqual(Math.round(F.incomeGap(net).valueInr), Math.round(75 * 94.6543));
+  assert.strictEqual(F.incomeGap(net, "own").valueInr, 6225);
+  assert.ok(/Form 67/.test(F.classifyIncome(net).notes.join(" ")));
+  assert.strictEqual(F.incomeGap({ currency: "OTHER", amountFx: 100 }).missingRate, true);
+  assert.strictEqual(F.incomeGap({ currency: "OTHER", amountFx: 100, rate: 20 }).valueInr, 2000);
+  assert.strictEqual(F.incomeGap({ currency: "OTHER", amountFx: 100, rate: 20 }, "valuation", { currency: "OTHER", rate: 25 }).valueInr, 2500);
+});
+t("Income: a reinvested dividend is not counted twice", function () {
+  var i = { type: "dividend", fy: "2023-24", amountInr: 37350, offered: "no", investedInr: 37350 };
+  assert.strictEqual(F.classifyIncome(i).category, "none");
+  assert.strictEqual(F.summarise([], [i]).totalA, 0);
+});
+t("Untaxed share benefits and latest-year income stay out of the estimate but are counted", function () {
+  var s = F.summarise([], [
+    { type: "perquisite", fy: "2022-23", amountInr: 40000, offered: "no" },
+    { type: "dividend", fy: "2025-26", amountInr: 30000, offered: "no" }
+  ]);
+  assert.strictEqual(s.payable, 0);
+  assert.deepStrictEqual([s.caCount, s.revisedCount], [1, 1]);
+});
+t("Saved income from before version 3 still counts in full", function () {
+  assert.strictEqual(F.summarise([], [{ type: "dividend", fy: "2024-25", amountInr: "20000", offeredToTax: false }]).totalA, 20000);
+  assert.strictEqual(F.classifyIncome({ type: "dividend", fy: "2024-25", amountInr: "20000", offeredToTax: true }).category, "none");
+});
+t("Lot cost from cost per share, unless a rupee cost is typed", function () {
+  assert.strictEqual(F.lotCost({ qty: 10, costPerShare: 5, costRate: 80 }), 4000);
+  assert.strictEqual(F.lotCost({ qty: 10, costPerShare: 5, costRate: 80, costInr: "4100" }), 4100);
+});
+t("Unanswered lots become one asset with the old defaults", function () {
+  var a = F.lotsToAssets([{ acquired: "2023-01-01", qty: 1, costInr: 10, status: "held" }, { acquired: "2024-01-01", qty: 1, costInr: 20, status: "held" }], {}, "rsu");
+  assert.strictEqual(a.length, 1);
+  assert.deepStrictEqual([a[0].type, a[0].funding, a[0].inScheduleFA, a[0].valueInr, a[0].acquiredYear], ["rsu", "taxed", "", 30, 2023]);
+});
+t("₹20 lakh relief shows a second total and leaves the estimate alone", function () {
+  var s = F.summarise([{ type: "rsu", funding: "taxed", inScheduleFA: "none", valueInr: 1500000 }], [{ type: "dividend", fy: "2024-25", amountInr: 10000 }]);
+  assert.strictEqual(s.payable, 106000);
+  assert.strictEqual(s.payableIfRelief, 6000);
 });
 console.log("\n" + n + " tests passed");

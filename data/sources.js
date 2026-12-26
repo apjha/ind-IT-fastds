@@ -146,6 +146,28 @@ window.TAX_SOURCES = [
     "note": "₹1,000 if total income is up to ₹5 lakh, otherwise ₹5,000. Inserted by section 16 of the Finance Act, 2026."
   },
   {
+    "id": "schedule-fa-guide",
+    "title": "Step-by-step guide to Schedules FSI, TR and FA (e-filing portal, March 2026)",
+    "short": "Department guide to Schedule FA",
+    "publisher": "Income Tax Department e-filing portal",
+    "url": "https://www.incometax.gov.in/iec/foportal/sites/default/files/2026-03/Step%20by%20Step%20Guide%20FA%20FSI.pdf",
+    "type": "guidance",
+    "verified": true,
+    "checkedOn": "2026-12-25",
+    "note": "Schedule FA covers assets held at any time in the calendar year ending 31 December. AY 2025-26 covers 1 January to 31 December 2024."
+  },
+  {
+    "id": "ita-rule-128",
+    "title": "Income-tax Rules, 1962, rule 128 (foreign tax credit and Form 67)",
+    "short": "Income-tax Rules, 1962 r.128",
+    "publisher": "Income Tax Department",
+    "url": "https://www.incometaxindia.gov.in/w/rule-128-1",
+    "type": "rule",
+    "verified": true,
+    "checkedOn": "2026-12-25",
+    "note": "Sub-rules (8) and (9): credit is allowed on furnishing Form 67, due by the end of the assessment year."
+  },
+  {
     "id": "itr2-validation-rules-2026-27",
     "title": "e-Filing validation rules for ITR-2, AY 2026-27",
     "short": "ITR-2 validation rules",
